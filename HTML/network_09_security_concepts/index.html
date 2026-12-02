@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Module 9: Security Concepts &mdash; CIA triad, threat types, common attacks, encryption fundamentals, vulnerabilities, and incident response. (Unofficial interim adaptation of Brendan Shea's CC BY-NC 4.0 open textbook.)">
+    <meta name="robots" content="noindex">
+    <title>Module 9: Security Concepts — Introduction to Networking (Interim Adaptation)</title>
+    <link rel="stylesheet" href="../../assets/chapters.css">
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({
+            startOnLoad: true, theme: 'base', securityLevel: 'loose',
+            flowchart: {useMaxWidth: true, htmlLabels: true, curve: 'basis'},
+            sequence: {useMaxWidth: true, mirrorActors: false},
+            themeVariables: {
+                background: '#ffffff', primaryColor: '#e8f1fb', primaryBorderColor: '#004a88',
+                primaryTextColor: '#1f2a37', lineColor: '#004a88', secondaryColor: '#fff7e0',
+                tertiaryColor: '#f0fdf4', edgeLabelBackground: '#ffffff', nodeBorder: '#004a88',
+                clusterBkg: '#f4f7fb', titleColor: '#1f2a37'
+            }
+        });
+    </script>
+</head>
+
+<body>
+    <div class="interim-banner">
+        <div class="banner-inner">
+            <strong class="banner-label">Unofficial interim adaptation</strong>
+            This chapter was <strong>not written by the original author</strong>. It was generated from the
+            author&rsquo;s PDF lecture slides and written to match the style of Modules 1&ndash;5, for classroom use
+            until the author publishes the official chapter.
+            Original work: <a href="https://brendanpshea.github.io/intro_network_notes/">Introduction to Networking: An
+                Open Textbook</a> by
+            <a href="https://brendanpshea.github.io/intro_network_notes/">Brendan Shea, PhD</a>, Rochester Community and
+            Technical College, licensed under
+            <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. <strong>Changes made:</strong>
+            slide content expanded into prose, reorganized, and illustrated with newly drawn diagrams; styling modified.
+            Any errors are not the original author&rsquo;s. Please use the <a
+                href="https://brendanpshea.github.io/intro_network_notes/">author&rsquo;s site</a> for the official
+            version.
+        </div>
+    </div>
+    <div class="page-wrapper">
+
+        <aside class="sidebar">
+            <a href="../../index.html" class="back-link">&larr; All Modules</a>
+            <nav>
+                <a href="#introduction" class="toc-h2">Introduction</a>
+                <a href="#review-module-8" class="toc-h3">Review from Module 8</a>
+                <a href="#learning-outcomes" class="toc-h3">Learning Outcomes</a>
+                <a href="#foundations" class="toc-h2">Security Foundations</a>
+                <a href="#cia" class="toc-h3">The CIA Triad</a>
+                <a href="#audits" class="toc-h3">Audits and Compliance</a>
+                <a href="#encryption" class="toc-h3">Encryption: Locking the Data</a>
+                <a href="#vulnerabilities" class="toc-h3">Vulnerabilities, Exploits, and Patches</a>
+                <a href="#honeypots" class="toc-h3">Defensive Deception: Honeypots</a>
+                <a href="#threat-modeling" class="toc-h3">Threat Modeling a Small Network</a>
+                <a href="#threats" class="toc-h2">Threats and Risk Assessment</a>
+                <a href="#attackers" class="toc-h3">Who Attacks? The Attacker Hierarchy</a>
+                <a href="#dos" class="toc-h3">Denial of Service: DoS and DDoS</a>
+                <a href="#botnets" class="toc-h3">Botnets: The Zombie Army</a>
+                <a href="#malware" class="toc-h3">Malware: Virus, Worm, Trojan, Ransomware</a>
+                <a href="#spoofing" class="toc-h2">Spoofing and On-Path Attacks</a>
+                <a href="#spoofing-intro" class="toc-h3">What Is Spoofing?</a>
+                <a href="#on-path" class="toc-h3">On-Path Attacks</a>
+                <a href="#arp-poisoning" class="toc-h3">ARP Poisoning</a>
+                <a href="#vlan-hopping" class="toc-h3">VLAN Hopping</a>
+                <a href="#rogue" class="toc-h2">Rogue Services and Infrastructure Attacks</a>
+                <a href="#rogue-devices" class="toc-h3">Rogue Devices and Evil Twins</a>
+                <a href="#rogue-dhcp" class="toc-h3">Rogue DHCP Servers</a>
+                <a href="#dhcp-snooping" class="toc-h3">Defending with DHCP Snooping</a>
+                <a href="#dns-poisoning" class="toc-h3">DNS Poisoning</a>
+                <a href="#human" class="toc-h2">Human-Centered Threats</a>
+                <a href="#social-engineering" class="toc-h3">Social Engineering</a>
+                <a href="#physical-se" class="toc-h3">Physical Social Engineering</a>
+                <a href="#influence" class="toc-h3">Why It Works: Principles of Influence</a>
+                <a href="#password-attacks" class="toc-h3">Password Attacks</a>
+                <a href="#mitigation" class="toc-h2">Mitigation and Security Operations</a>
+                <a href="#defense-in-depth" class="toc-h3">Defense in Depth</a>
+                <a href="#wireshark-indicators" class="toc-h3">Attack Indicators in Wireshark</a>
+                <a href="#incident-response" class="toc-h3">Incident Response</a>
+                <a href="#security-ops" class="toc-h3">Proactive Security Operations</a>
+                <a href="#resources" class="toc-h3">Additional Resources</a>
+                <a href="#module-summary" class="toc-h2">Module Summary</a>
+            </nav>
+        </aside>
+
+        <main class="content">
+            <header class="chapter-header">
+                <span class="module-label">Module 9</span>
+                <h1>Security Concepts</h1>
+                <p class="subtitle">The CIA triad, threats and attacks, spoofing and on-path attacks, rogue devices,
+                    social engineering, password attacks, and defense in depth.</p>
+            </header>
+
+            <h2 id="introduction">Introduction</h2>
+
+            <p>Every earlier module assumed that the network works the way its designers intended. Security begins with
+                the opposite assumption: that someone will try to make it do something else. Some attackers want to read
+                data they should not see, some want to change it, and some simply want to take the service down. Knowing
+                how attacks work is the first step to defending against them, and it is also the way to understand why
+                many of the protocols you have studied have the security features they do.</p>
+
+            <p>This module follows Agent Snoopy of KibbleCorp Security as he defends the company against the Hacker Cat.
+                It introduces the <strong class="key-term">CIA triad</strong> and the vocabulary of risk, surveys the
+                main <strong class="key-term">threats</strong>, explains how <strong class="key-term">spoofing</strong>
+                and <strong class="key-term">on-path attacks</strong> work, covers <strong class="key-term">rogue
+                    devices</strong> and <strong class="key-term">social engineering</strong>, and finishes with the
+                <strong class="key-term">layered defenses</strong> and security operations that organizations use in
+                response.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    A["Assets<br />(what we protect)"] --> T["Threats<br />(who and how)"] -->
+                    V["Vulnerabilities<br />(weaknesses)"] --> R["Risk"]
+                    R --> M["Controls<br />(prevent, detect, respond)"]
+                    M --> A
+                </pre>
+                <p class="diagram-caption">Figure 1: The security cycle. Risk exists where a threat can exploit a
+                    vulnerability to harm an asset; controls reduce that risk.</p>
+            </div>
+
+            <h3 id="review-module-8">Review from Module 8</h3>
+
+            <div class="review-section">
+                <p>Module 8 showed that documentation, change control, and monitoring (SNMP, syslog, flows, and packet
+                    capture) give you visibility. Baselines and alerts let you spot anomalies. Security operations
+                    depend on that foundation: you cannot detect an attack you cannot see, and you cannot respond to it
+                    without disciplined processes.</p>
+            </div>
+
+            <h3 id="learning-outcomes">Learning Outcomes</h3>
+
+            <div class="learning-outcomes">
+                <p>After completing this module, you will be able to:</p>
+                <ul>
+                    <li>Explain the CIA triad (confidentiality, integrity, availability) and the AAA framework
+                        (authentication, authorization, accounting).</li>
+                    <li>Compare symmetric and asymmetric encryption, and explain the role of hashing.</li>
+                    <li>Distinguish vulnerabilities, exploits, patches, and zero-day attacks, and describe threat
+                        modeling and honeypots.</li>
+                    <li>Describe attacker types, DoS and DDoS attacks, botnets, and the main kinds of malware (virus,
+                        worm, trojan, ransomware).</li>
+                    <li>Explain spoofing attacks (MAC, IP, ARP, DNS), on-path attacks, and VLAN hopping.</li>
+                    <li>Identify rogue DHCP servers, rogue access points, and evil twins, and explain DHCP snooping and
+                        802.1X as defenses.</li>
+                    <li>Describe social engineering (phishing, spear phishing, whaling, vishing, smishing, tailgating)
+                        and the principles of influence that make it work.</li>
+                    <li>Explain brute-force, dictionary, and rainbow-table password attacks and the defenses (length,
+                        salting, MFA).</li>
+                    <li>Describe defense in depth, incident response steps, penetration testing, vulnerability scanning,
+                        honeypots, and SIEM, and recognize attack indicators in a Wireshark capture.</li>
+                </ul>
+            </div>
+
+            <div class="section-divider" id="foundations">
+                <h2>Security Foundations</h2>
+            </div>
+
+            <h3 id="cia">The CIA Triad</h3>
+
+            <p>Nearly every security control exists to protect one of three properties, known as the <strong>CIA
+                    triad</strong>:</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart TB
+                    CIA(("CIA triad"))
+                    CIA --- C["Confidentiality<br />Only authorized people can see data<br />A diary with a lock"]
+                    CIA --- I["Integrity<br />Data has not been altered<br />A sealed food jar"]
+                    CIA --- A["Availability<br />Data and services are there when needed<br />A 24/7 convenience store"]
+                </pre>
+                <p class="diagram-caption">Figure 2: The CIA triad. Attacks are usually aimed at one of the three, and
+                    controls are chosen to defend them.</p>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Property</th>
+                        <th>Goal</th>
+                        <th>Typical controls</th>
+                        <th>Attack against it</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Confidentiality</strong></td>
+                        <td>Prevent unauthorized disclosure</td>
+                        <td>Encryption, access control, MFA</td>
+                        <td>Eavesdropping, data theft, on-path attacks</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Integrity</strong></td>
+                        <td>Prevent unauthorized change</td>
+                        <td>Hashing, digital signatures, version control, change management</td>
+                        <td>Tampering, malware, man-in-the-middle modification</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Availability</strong></td>
+                        <td>Keep systems and data reachable</td>
+                        <td>Redundancy, backups, DDoS mitigation, patching</td>
+                        <td>DoS and DDoS, ransomware, hardware failure</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>A companion framework, <strong class="key-term">AAA</strong>, describes how access is governed: <strong
+                    class="key-term">authentication</strong> (proving who you are), <strong
+                    class="key-term">authorization</strong> (what you are permitted to do), and <strong
+                    class="key-term">accounting</strong> (recording what you did). Module 10 develops AAA in detail.</p>
+
+            <h3 id="audits">Audits and Compliance</h3>
+
+            <p>A <strong>security audit</strong> examines whether controls exist and work, finding &ldquo;broken locks
+                before thieves do.&rdquo; An <em>internal</em> audit is performed by the organization itself; an
+                <em>external</em> audit uses independent professionals, and a <strong>penetration test</strong> goes
+                further by actively trying to break in. Audit checklists are easiest to follow when each item can be
+                checked directly: firewall rules, user access, and patch levels.</p>
+
+            <p>Many organizations must also follow laws or industry rules, called <strong>regulatory
+                    compliance</strong>:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Regulation</th>
+                        <th>Protects</th>
+                        <th>Example requirement</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>HIPAA</strong> (US)</td>
+                        <td>Health information</td>
+                        <td>Medical records must be safeguarded; your doctor cannot publish your X-ray.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>GDPR</strong> (EU)</td>
+                        <td>Personal data and privacy</td>
+                        <td>Individuals control their data, including a &ldquo;right to be forgotten.&rdquo;</td>
+                    </tr>
+                    <tr>
+                        <td><strong>PCI DSS</strong></td>
+                        <td>Payment card data</td>
+                        <td>Rules for storing, transmitting, and processing credit card numbers.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3 id="encryption">Encryption: Locking the Data</h3>
+
+            <p><strong>Encryption</strong> scrambles data so that only someone with the right key can read it. There are
+                two families, and real systems such as TLS (Module 7) use both.</p>
+
+            <div class="columns">
+                <div class="callout callout-info">
+                    <div class="callout-title">Symmetric (private key)</div>
+                    <p><strong>One shared key</strong> encrypts and decrypts, like the key to a house.</p>
+                    <ul>
+                        <li><strong>Pro:</strong> very fast; good for large data such as video or disk encryption.</li>
+                        <li><strong>Con:</strong> both parties need the key, and sharing it safely is the hard part.
+                        </li>
+                        <li>Example: AES.</li>
+                    </ul>
+                </div>
+                <div class="callout callout-success">
+                    <div class="callout-title">Asymmetric (public key)</div>
+                    <p><strong>A key pair:</strong> a public key anyone may use to encrypt, and a private key only the
+                        owner holds to decrypt. Like a mailbox: anyone can put mail in, only you can take it out.</p>
+                    <ul>
+                        <li><strong>Pro:</strong> solves the key-sharing problem and enables digital signatures.</li>
+                        <li><strong>Con:</strong> much slower.</li>
+                        <li>Examples: RSA, elliptic-curve cryptography.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <p>A third tool is <strong class="key-term">hashing</strong>. A hash function turns any input into a
+                fixed-length fingerprint that cannot be reversed. If the data changes at all, the hash changes, so
+                hashes verify <strong class="key-term">integrity</strong>. Hashes are also how passwords should be
+                stored. Modern choices include SHA-256; MD5 and SHA-1 are broken for security use. A <strong
+                    class="key-term">digital signature</strong> combines a hash with a private key to prove who signed a
+                message and that it was not altered.</p>
+
+            <h3 id="vulnerabilities">Vulnerabilities, Exploits, and Patches</h3>
+
+            <dl class="glossary">
+                <dt>Vulnerability</dt>
+                <dd>A flaw or weakness (an unpatched program, a default password, an open port). Think of an unlocked
+                    window.</dd>
+                <dt>Exploit</dt>
+                <dd>The method or tool that takes advantage of the vulnerability. The ladder to the window.</dd>
+                <dt>Patch</dt>
+                <dd>A software fix that removes the vulnerability. The board nailed over the window.</dd>
+                <dt>Zero-day</dt>
+                <dd>A vulnerability the vendor does not yet know about, so there is no patch (&ldquo;zero days&rdquo;
+                    since the fix). Especially dangerous.</dd>
+                <dt>CVE / NVD</dt>
+                <dd>CVE (maintained by MITRE) assigns each public vulnerability a unique ID, such as CVE-2017-0144. The
+                    National Vulnerability Database (NIST) adds severity scores (CVSS).</dd>
+            </dl>
+
+            <h3 id="honeypots">Defensive Deception: Honeypots</h3>
+
+            <p>A <strong class="key-term">honeypot</strong> is a decoy system that looks attractive but holds nothing of
+                value. Because no legitimate user should ever touch it, any access is suspicious, so it works as an
+                alarm. It also wastes an attacker&rsquo;s time and lets defenders study their methods. Examples include
+                <em>canary</em> devices or tokens that alert when accessed and tools such as Cowrie that emulate an SSH
+                server and log everything the attacker types.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    ATT["Attacker"] --> FW["Firewall"]
+                    FW --> REAL["Real database<br />(protected)"]
+                    FW --> HP["Honeypot<br />(fake data)"]
+                    HP --> AL["Alert: someone touched the honeypot"]
+                </pre>
+                <p class="diagram-caption">Figure 3: A honeypot sits alongside real systems. Any contact with it raises
+                    an alert.</p>
+            </div>
+
+            <h3 id="threat-modeling">Threat Modeling a Small Network</h3>
+
+            <p>Threat modeling is structured guessing: what do we care about, who might attack it, and how? Begin with
+                your most valuable assets and ask what could break confidentiality, integrity, or availability.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Asset</th>
+                        <th>Likely threat</th>
+                        <th>Starter control</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Student accounts</td>
+                        <td>Password reuse, phishing</td>
+                        <td>MFA and a password policy</td>
+                    </tr>
+                    <tr>
+                        <td>Switch ports</td>
+                        <td>Rogue device or evil twin</td>
+                        <td>Port security and 802.1X</td>
+                    </tr>
+                    <tr>
+                        <td>File server data</td>
+                        <td>Ransomware or accidental deletion</td>
+                        <td>Backups and least privilege</td>
+                    </tr>
+                    <tr>
+                        <td>Internet access</td>
+                        <td>DNS or DHCP spoofing</td>
+                        <td>DHCP snooping and DNS hygiene</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="section-divider" id="threats">
+                <h2>Threats and Risk Assessment</h2>
+            </div>
+
+            <h3 id="attackers">Who Attacks? The Attacker Hierarchy</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Attacker</th>
+                        <th>Skill and resources</th>
+                        <th>Threat level</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Script kiddie</strong></td>
+                        <td>Unskilled; uses tools and scripts others wrote</td>
+                        <td>Low individually, but common and noisy</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Hacktivist / criminal group</strong></td>
+                        <td>Motivated by politics or profit; organized</td>
+                        <td>Medium to high</td>
+                    </tr>
+                    <tr>
+                        <td><strong>APT</strong> (advanced persistent threat)</td>
+                        <td>Highly skilled, well funded (often nation-state), patient and stealthy</td>
+                        <td>High</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Insider</strong></td>
+                        <td>Current or former employees or contractors with legitimate access</td>
+                        <td>Varies; often the most damaging</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>The <strong class="key-term">insider threat</strong> may be <strong>malicious</strong> (an angry former
+                administrator) or <strong>accidental</strong> (an employee who clicks a phishing link). Accidental
+                insiders are the more common problem. The perimeter firewall does not help here: an insider is already
+                inside the walls.</p>
+
+            <h3 id="dos">Denial of Service: DoS and DDoS</h3>
+
+            <p>A <strong class="key-term">denial-of-service (DoS)</strong> attack targets <strong>availability</strong>.
+                The server is not hacked; it is simply overwhelmed. The traffic-jam analogy works: in a DoS attack, one
+                car parks in front of the store entrance. It is annoying but easy to tow. In a <strong
+                    class="key-term">distributed DoS (DDoS)</strong> attack, every car in the city drives to the store
+                at once, which is impossible to clear quickly and difficult to block, because the traffic comes from
+                thousands of legitimate-looking sources.</p>
+
+            <ul>
+                <li><strong>SYN flood:</strong> sends many TCP SYN packets (Module 6) without completing the handshake,
+                    filling the server&rsquo;s connection table.</li>
+                <li><strong>Amplification / reflection:</strong> the attacker spoofs the victim&rsquo;s address in small
+                    requests to servers that reply with much larger responses (misconfigured DNS or NTP servers), so the
+                    victim is flooded by third parties.</li>
+                <li><strong>Application-layer floods:</strong> many legitimate-looking web requests that exhaust the
+                    server&rsquo;s resources.</li>
+            </ul>
+
+            <p>Defenses include rate limiting, filtering, upstream scrubbing services, content delivery networks (CDNs)
+                that absorb the load, and the redundancy and capacity planning described in Modules 7 and 8.</p>
+
+            <h3 id="botnets">Botnets: The Zombie Army</h3>
+
+            <p>A <strong class="key-term">botnet</strong> is a network of compromised devices (&ldquo;zombies&rdquo; or
+                bots) controlled remotely by an attacker called the <em>herder</em> through a
+                <strong>command-and-control (C&amp;C)</strong> server. Many bots are insecure IoT devices such as
+                cameras, smart bulbs, and routers with default or weak passwords. Botnets are rented out for DDoS
+                attacks, spam, and cryptocurrency mining. Module 11 returns to why IoT devices are such easy recruits.
+            </p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart TB
+                    H["Herder"] --> CC["Command and control server"]
+                    CC --> Z1["Bot: hacked camera"]
+                    CC --> Z2["Bot: infected PC"]
+                    CC --> Z3["Bot: smart device"]
+                    Z1 --> V["Victim webstore"]
+                    Z2 --> V
+                    Z3 --> V
+                </pre>
+                <p class="diagram-caption">Figure 4: A botnet. The herder never attacks directly; the bots flood the
+                    victim on command.</p>
+            </div>
+
+            <h3 id="malware">Malware: Virus, Worm, Trojan, Ransomware</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>How it works</th>
+                        <th>Spreads by</th>
+                        <th>Analogy</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Virus</strong></td>
+                        <td>Attaches to a legitimate file and runs only when the file is opened</td>
+                        <td>User action (opening a file or running a program)</td>
+                        <td>A car that needs a driver</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Worm</strong></td>
+                        <td>Self-replicating; scans for vulnerable hosts and jumps to them automatically</td>
+                        <td>The network, with no user action</td>
+                        <td>A self-driving car; spreads far faster than a virus</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Trojan</strong></td>
+                        <td>Appears to be useful software but contains hidden malicious code, often a backdoor</td>
+                        <td>Trickery (a fake screen saver or free game)</td>
+                        <td>The Greek wooden horse</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Ransomware</strong></td>
+                        <td>Encrypts files and demands payment (usually cryptocurrency) for the key</td>
+                        <td>Phishing, vulnerable services, other malware</td>
+                        <td>A kidnapper</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout callout-warning">
+                <div class="callout-title">Ransomware: Do Not Rely on Paying</div>
+                <p>Paying does not guarantee recovery and funds further attacks. The reliable defense is tested, offline
+                    or immutable <strong>backups</strong> (Modules 7 and 8), prompt patching, and segmentation so that
+                    infection cannot spread (Module 11).</p>
+            </div>
+
+            <p>Other categories include <strong>spyware</strong> (secretly collects information),
+                <strong>keyloggers</strong> (record keystrokes), <strong>rootkits</strong> (hide deep in the operating
+                system), and <strong>logic bombs</strong> (dormant code that triggers on a condition). Antivirus and
+                endpoint detection tools, patching, least privilege, and user training reduce the risk.</p>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; The Zombie Accountants</div>
+                <p>At 2:00 a.m. Agent Snoopy&rsquo;s pager buzzes. The KibbleCorp webstore has crashed. The network
+                    dashboard shows that every computer in the Accounting Department is powered on, although they should
+                    be off, and each is sending thousands of requests per second to the webstore. The accountants are
+                    asleep at home.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>Why did the malware likely spread as a worm instead of a virus?</li>
+                    <li>The computers are acting as a group. What is this &ldquo;army&rdquo; called?</li>
+                    <li>Is the attack trying to steal data or stop the business?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; The Zombie Accountants</div>
+                <ol>
+                    <li><strong>Worm:</strong> it spread automatically while no one was using the computers. A virus
+                        needs a user to run an infected file.</li>
+                    <li><strong>A botnet</strong> of zombies, controlled remotely.</li>
+                    <li><strong>A DDoS attack</strong> on availability. The goal is to overwhelm the webstore, not to
+                        steal data (confidentiality). Response: isolate the infected accounting PCs (shut the switch
+                        ports) to contain the attack, then clean and restore them.</li>
+                </ol>
+            </div>
+
+            <div class="section-divider" id="spoofing">
+                <h2>Spoofing and On-Path Attacks</h2>
+            </div>
+
+            <h3 id="spoofing-intro">What Is Spoofing?</h3>
+
+            <p><strong class="key-term">Spoofing</strong> is falsifying data to gain an illegitimate advantage, such as
+                pretending to be someone or something else. The internet works like the postal system: it delivers to
+                the <em>destination</em> address and rarely checks whether the sender&rsquo;s return address is
+                truthful. Many protocols from earlier modules (IP, ARP, DHCP, DNS) were designed in a more trusting era
+                and have no built-in way to verify the sender.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Spoofing type</th>
+                        <th>What is forged</th>
+                        <th>Used to</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>IP spoofing</strong></td>
+                        <td>Source IP address in packets</td>
+                        <td>Bypass IP-based trust, hide the source, or aim DDoS reflection at a victim</td>
+                    </tr>
+                    <tr>
+                        <td><strong>MAC spoofing</strong></td>
+                        <td>The MAC address (software can override the hardware address, like fake license plates)</td>
+                        <td>Bypass MAC filtering or port security, impersonate another device, or hide the manufacturer
+                            (OUI)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>ARP spoofing / poisoning</strong></td>
+                        <td>ARP replies that map an IP to the attacker&rsquo;s MAC</td>
+                        <td>Redirect local traffic through the attacker</td>
+                    </tr>
+                    <tr>
+                        <td><strong>DNS spoofing / poisoning</strong></td>
+                        <td>DNS answers or cached records</td>
+                        <td>Send users to a fake site</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Caller ID spoofing</strong></td>
+                        <td>The phone number displayed</td>
+                        <td>Vishing scams that appear to come from a bank</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>Defenses include ingress and egress filtering (ACLs that block packets with impossible source addresses),
+                port security and 802.1X, Dynamic ARP Inspection (Module 10), DNSSEC and encrypted DNS, and above all
+                <strong>encryption with authentication</strong> such as TLS, which makes forged traffic detectable.</p>
+
+            <h3 id="on-path">On-Path Attacks</h3>
+
+            <p>In an <strong class="key-term">on-path attack</strong> (formerly called man-in-the-middle), the attacker
+                secretly positions themselves between two parties and relays, reads, or alters their traffic. Imagine
+                passing notes in class: the Hacker Cat sits between Lucy and Linus, reads each note, changes the words,
+                and passes it on. Both believe they are talking directly to each other.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    V["Victim"] -->|"Believes this is the router"| X["On-path attacker"]
+                    X -->|"Relays, reads, or modifies"| R["Router"]
+                    R --> X
+                    X --> V
+                </pre>
+                <p class="diagram-caption">Figure 5: An on-path attack. Traffic is relayed through the attacker in both
+                    directions, so the connection appears to work normally.</p>
+            </div>
+
+            <p>Common ways to get on the path include ARP poisoning on the local network, rogue access points and evil
+                twins on Wi-Fi, a rogue DHCP server that names the attacker as the gateway, and DNS poisoning. Because
+                on-path attackers can read anything unencrypted, they are why HTTPS, SSH, and VPNs matter.</p>
+
+            <h3 id="arp-poisoning">ARP Poisoning</h3>
+
+            <p>ARP (Module 3) finds the MAC address that goes with an IP address by asking, &ldquo;Who has
+                10.1.1.1?&rdquo; The problem is that ARP has no authentication: any host can send an unsolicited reply,
+                and most systems accept it and update their ARP table. It is like a teacher calling roll, and a bully
+                answering &ldquo;Here!&rdquo; for Linus.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    sequenceDiagram
+                    participant V as Victim
+                    participant X as Attacker
+                    participant R as Router
+                    X->>V: ARP reply: the router 10.1.1.1 is at the attacker's MAC
+                    X->>R: ARP reply: the victim 10.1.1.50 is at the attacker's MAC
+                    V->>X: Traffic meant for the router
+                    X->>R: Relayed (after reading or modifying it)
+                </pre>
+                <p class="diagram-caption">Figure 6: ARP poisoning makes both the victim and the router send their
+                    traffic to the attacker. In a capture, a telltale sign is two different IP addresses claiming one
+                    MAC address, or one IP address claimed by two MACs.</p>
+            </div>
+
+            <div class="callout callout-success">
+                <div class="callout-title">Defenses</div>
+                <p>Dynamic ARP Inspection on switches (Module 10), static ARP entries for critical hosts such as
+                    gateways, network segmentation to shrink the reachable area, and encrypted application protocols so
+                    that intercepted traffic is useless.</p>
+            </div>
+
+            <h3 id="vlan-hopping">VLAN Hopping</h3>
+
+            <p>VLANs (Module 5) isolate traffic, but misconfigured trunks can let an attacker cross the boundary. In a
+                <strong>double-tagging attack</strong>, the attacker sends a frame with two 802.1Q tags, like a package
+                hidden inside another. The first switch removes the outer tag (the native VLAN) and forwards the frame,
+                and the next switch reads the inner tag and delivers it to a VLAN the attacker was never supposed to
+                reach. The attack works only in one direction and only when the attacker&rsquo;s port belongs to the
+                trunk&rsquo;s native VLAN.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    A["Attacker<br />(native VLAN 1)"] -->|"Frame: outer tag VLAN 1, inner tag VLAN 20"| S1["Switch
+                    1<br />strips outer tag"]
+                    S1 -->|"Trunk: frame now tagged VLAN 20"| S2["Switch 2"]
+                    S2 --> T["Target in VLAN 20"]
+                </pre>
+                <p class="diagram-caption">Figure 7: Double tagging. The attacker&rsquo;s frame reaches a VLAN it is not
+                    a member of.</p>
+            </div>
+
+            <p>Defenses: do not use VLAN 1 for user traffic, change the native VLAN on trunks to an unused VLAN, set
+                access ports explicitly to access mode, disable automatic trunk negotiation (DTP), and prune unused
+                VLANs from trunks.</p>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; The Coffee Shop Interception</div>
+                <p>Agent Snoopy is at the KibbleKafe and connects to the open Wi-Fi to check his bank. The Hacker Cat is
+                    sitting in the corner. Suddenly, Snoopy&rsquo;s browser warns: <em>&ldquo;Certificate Error: The
+                        identity of bank.com cannot be verified.&rdquo;</em> Snoopy realizes his traffic is being
+                    detoured through the cat&rsquo;s laptop.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>What Layer 2 protocol is the Hacker Cat abusing to redirect the traffic?</li>
+                    <li>What is the Hacker Cat&rsquo;s position called?</li>
+                    <li>Why did Snoopy see a certificate error?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; The Coffee Shop Interception</div>
+                <ol>
+                    <li><strong>ARP.</strong> The cat used ARP poisoning to claim, &ldquo;I am the router.&rdquo;</li>
+                    <li><strong>On-path</strong> (man-in-the-middle): between Snoopy and the router.</li>
+                    <li><strong>HTTPS protected him.</strong> The cat does not have the bank&rsquo;s private key, so he
+                        presented a fake certificate, and the browser detected that it did not match. A certificate
+                        warning is a clue that traffic may be going through someone else. Do not click through it.</li>
+                </ol>
+            </div>
+
+            <div class="section-divider" id="rogue">
+                <h2>Rogue Services and Infrastructure Attacks</h2>
+            </div>
+
+            <h3 id="rogue-devices">Rogue Devices and Evil Twins</h3>
+
+            <p>A <strong>rogue device</strong> is unauthorized hardware on the network. Examples: an employee brings a
+                home router for better Wi-Fi, or an attacker hides a small Raspberry Pi behind a printer. Rogue devices
+                bypass the controls designed for managed equipment, which is why asset inventory and discovery (Module
+                8) matter.</p>
+
+            <p>An <strong class="key-term">evil twin</strong> is a rogue wireless access point that copies the name
+                (SSID) of a legitimate network. The &ldquo;fake Starbucks&rdquo; attack: your phone sees two networks
+                called <code>KibbleCorp-WiFi</code> and connects to the one with the stronger signal, which is the
+                attacker&rsquo;s. All your traffic then passes through them. Defenses include WPA2/WPA3-Enterprise with
+                certificate validation (802.1X), wireless intrusion detection, scanning for unauthorized access points,
+                and using a VPN or HTTPS on untrusted networks.</p>
+
+            <h3 id="rogue-dhcp">Rogue DHCP Servers</h3>
+
+            <p>In Module 6 you saw that a DHCP client accepts the first Offer it receives. A <strong>rogue DHCP
+                    server</strong> exploits that race. It answers faster than the real server and supplies a gateway or
+                DNS server controlled by the attacker, so all of the client&rsquo;s traffic detours through the
+                attacker.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    sequenceDiagram
+                    participant C as Client
+                    participant R as Real DHCP server
+                    participant X as Rogue DHCP server
+                    C->>R: DISCOVER (broadcast)
+                    C->>X: DISCOVER (broadcast)
+                    X->>C: OFFER (fast): gateway = attacker
+                    R->>C: OFFER (slow): gateway = real router
+                    Note over C: Accepts the first offer, so traffic goes to the attacker
+                </pre>
+                <p class="diagram-caption">Figure 8: The rogue server wins the race. The client never learns it was lied
+                    to.</p>
+            </div>
+
+            <h3 id="dhcp-snooping">Defending with DHCP Snooping</h3>
+
+            <p><strong class="key-term">DHCP snooping</strong> is a switch feature that acts like a bouncer. Ports are
+                classified as <strong>trusted</strong> (uplinks and ports toward legitimate DHCP servers, which may send
+                DHCP Offers) or <strong>untrusted</strong> (ordinary user ports, which may only send requests). If an
+                Offer arrives on an untrusted port, the switch drops it. The switch also builds a binding table of
+                legitimate address-to-port assignments that other features (such as Dynamic ARP Inspection) use. Module
+                10 covers the full set of Layer 2 protections.</p>
+
+            <h3 id="dns-poisoning">DNS Poisoning</h3>
+
+            <p>DNS (Module 6) maps names to addresses, and its answers are cached. <strong class="key-term">DNS
+                    poisoning</strong> (cache poisoning) injects a false record, for example mapping
+                <code>bankofamerica.com</code> to the attacker&rsquo;s address, so that a user who types the correct
+                name is sent to a convincing fake. The attack can target a resolver&rsquo;s cache, a router&rsquo;s DNS
+                settings, or the local hosts file, or be delivered by a rogue DHCP server that hands out a malicious DNS
+                server. Defenses: DNSSEC (digital signatures on DNS data), encrypted DNS (DoH and DoT), patched and
+                properly configured resolvers, and checking HTTPS certificates.</p>
+
+            <div class="section-divider" id="human">
+                <h2>Human-Centered Threats</h2>
+            </div>
+
+            <h3 id="social-engineering">Social Engineering</h3>
+
+            <p><strong class="key-term">Social engineering</strong> hacks the human instead of the computer. It is
+                effective because technical controls cannot stop a user from handing over a password or opening a door.
+            </p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Attack</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Phishing</strong></td>
+                        <td>Mass fraudulent messages that impersonate a trusted party (&ldquo;You won a prize!&rdquo;)
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Spear phishing</strong></td>
+                        <td>Targeted at one person or group using specific details (&ldquo;Hi Linus, this is your
+                            boss&hellip;&rdquo;)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Whaling</strong></td>
+                        <td>Spear phishing aimed at executives or other high-value targets</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Vishing</strong></td>
+                        <td>Voice phishing by phone</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Smishing</strong></td>
+                        <td>Phishing by SMS text message</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Pharming</strong></td>
+                        <td>Redirecting users to a fake site without a lure (for example through DNS poisoning)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h4>Anatomy of a Phishing Email</h4>
+
+            <pre><code>From: it-support@kibblecorp-security.com
+                    Subject: Password Expiring Today
+                    Body: Click here to keep your account active:
+                    http://kibblecorp-login.example/renew</code></pre>
+
+            <ul>
+                <li>The <strong>sender address</strong> is close to the real domain but not exact.</li>
+                <li>It <strong>creates urgency</strong> so you act without thinking.</li>
+                <li>The <strong>link</strong> uses plain HTTP and an unfamiliar domain. Hovering over a link reveals the
+                    real destination.</li>
+                <li>Real IT departments rarely ask you to log in through an emailed link.</li>
+            </ul>
+
+            <h3 id="physical-se">Physical Social Engineering</h3>
+
+            <ul>
+                <li><strong class="key-term">Tailgating</strong> (piggybacking): following an authorized person through
+                    a secured door (&ldquo;Hold the door, please!&rdquo;).</li>
+                <li><strong class="key-term">Dumpster diving</strong>: searching trash for sticky notes, printouts, and
+                    old equipment with data.</li>
+                <li><strong class="key-term">Shoulder surfing</strong>: watching someone type a PIN or password.</li>
+                <li><strong class="key-term">Impersonation</strong>: pretending to be a technician, delivery person, or
+                    auditor.</li>
+            </ul>
+
+            <h3 id="influence">Why It Works: Principles of Influence</h3>
+
+            <p>Attackers exploit ordinary human psychology:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Principle</th>
+                        <th>How it is used</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Authority</td>
+                        <td>&ldquo;I am the CEO / the police. Do this now.&rdquo;</td>
+                    </tr>
+                    <tr>
+                        <td>Intimidation</td>
+                        <td>&ldquo;Do it or you are fired.&rdquo;</td>
+                    </tr>
+                    <tr>
+                        <td>Urgency</td>
+                        <td>&ldquo;Your account expires in 10 minutes.&rdquo;</td>
+                    </tr>
+                    <tr>
+                        <td>Scarcity</td>
+                        <td>&ldquo;Only 2 left!&rdquo;</td>
+                    </tr>
+                    <tr>
+                        <td>Consensus</td>
+                        <td>&ldquo;Everyone else already did it.&rdquo;</td>
+                    </tr>
+                    <tr>
+                        <td>Familiarity / trust</td>
+                        <td>&ldquo;I know your friend Linus.&rdquo;</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout callout-success">
+                <div class="callout-title">Stop. Look. Think.</div>
+                <p>Slow down when a message creates pressure. Verify unexpected requests <strong>out-of-band</strong>:
+                    use a phone number or contact you already trust, not one supplied in the message.</p>
+            </div>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; Intern Ike and the &ldquo;CEO&rdquo;</div>
+                <p>It is 4:55 p.m. on a Friday. Intern Ike at KibbleCorp receives an email: <em>&ldquo;From:
+                        ceo@kibble-corp.net (notice the .net!) Subject: URGENT WIRE TRANSFER. I am stuck in a meeting.
+                        Wire $5,000 to this vendor immediately. If this isn&rsquo;t done by 5:00 PM, it will be your
+                        fault. Do it now!&rdquo;</em></p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>What specific type of social engineering is this?</li>
+                    <li>Which principles of influence are being used?</li>
+                    <li>What should Ike do?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; Intern Ike and the &ldquo;CEO&rdquo;</div>
+                <ol>
+                    <li><strong>Whaling</strong> (impersonating an executive), a form of spear phishing, combined with a
+                        look-alike domain.</li>
+                    <li><strong>Authority</strong> (&ldquo;I am the CEO&rdquo;), <strong>urgency</strong> (&ldquo;by
+                        5:00&rdquo;), and <strong>intimidation</strong> (&ldquo;it will be your fault&rdquo;).</li>
+                    <li><strong>Verify out-of-band.</strong> Do not reply to the email. Call the CEO&rsquo;s assistant
+                        or walk to their office, and report the message to security. Organizations should also require a
+                        second approver for wire transfers.</li>
+                </ol>
+            </div>
+
+            <h3 id="password-attacks">Password Attacks</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Attack</th>
+                        <th>Method</th>
+                        <th>Analogy</th>
+                        <th>Defense</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Brute force</strong></td>
+                        <td>Try every possible combination (aaaa, aaab, &hellip;)</td>
+                        <td>Trying every key on a ring</td>
+                        <td>Long passwords, account lockout, rate limiting, MFA</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Dictionary</strong></td>
+                        <td>Try a list of common words and known passwords</td>
+                        <td>Trying the most common keys first</td>
+                        <td>Avoid common words and patterns</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Rainbow table</strong></td>
+                        <td>Look up precomputed hashes for common passwords</td>
+                        <td>A prepared answer sheet</td>
+                        <td><strong>Salting</strong> and slow password hashes</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Credential stuffing</strong></td>
+                        <td>Reuse passwords leaked from another site</td>
+                        <td>Trying a stolen key on every door</td>
+                        <td>Unique passwords, MFA, breach monitoring</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p><strong class="key-term">Salting</strong> adds a unique random value to each password before it is
+                hashed. If Linus and Lucy both choose <code>password123</code>, their stored hashes still look
+                completely different, which defeats precomputed tables and prevents attackers from spotting duplicates.
+                Passwords should be stored with salted, deliberately slow hash functions (bcrypt, scrypt, Argon2), never
+                in plaintext or with a fast, unsalted hash. Security teams use cracking tools such as <strong>John the
+                    Ripper</strong> (against their own systems, with permission) to find weak passwords before attackers
+                do.</p>
+
+            <div class="callout callout-info">
+                <div class="callout-title">Password Guidance</div>
+                <p>Length matters more than complexity rules: a long passphrase beats a short string of symbols. Use a
+                    password manager for unique passwords, and enable <strong>multi-factor authentication</strong>
+                    wherever possible. Module 10 compares the factors.</p>
+            </div>
+
+            <div class="section-divider" id="mitigation">
+                <h2>Mitigation and Security Operations</h2>
+            </div>
+
+            <h3 id="defense-in-depth">Defense in Depth</h3>
+
+            <p>No single control stops every attack. <strong class="key-term">Defense in depth</strong> stacks
+                independent layers so that when one fails, another still protects the asset. A firewall will not stop a
+                user from holding the door open for an intruder, and a lock will not stop a phishing email.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Layer</th>
+                        <th>Examples</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Physical</strong></td>
+                        <td>Locks, badge readers, cameras, guards, mantraps</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Technical</strong></td>
+                        <td>Firewalls, IDS/IPS, ACLs, encryption (TLS, VPN), segmentation, DHCP snooping, patching,
+                            endpoint protection</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Administrative</strong></td>
+                        <td>Policies, training, change management, background checks, audits, incident response plans
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>An <strong class="key-term">IDS (intrusion detection system)</strong> watches traffic or hosts and
+                <em>alerts</em> on suspicious activity; an <strong class="key-term">IPS (intrusion prevention
+                    system)</strong> sits in the path and can <em>block</em> it. Both rely on signatures (known
+                patterns) and anomaly detection (deviation from a baseline).</p>
+
+            <h3 id="wireshark-indicators">Attack Indicators in Wireshark</h3>
+
+            <p>Packet captures (Module 8) are how analysts confirm attacks. Common red flags:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Indicator</th>
+                        <th>What it suggests</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Thousands of packets from one source, especially repeated SYNs with no completion</td>
+                        <td>DoS or SYN flood</td>
+                    </tr>
+                    <tr>
+                        <td>Many different source addresses sending the same kind of traffic to one target</td>
+                        <td>DDoS</td>
+                    </tr>
+                    <tr>
+                        <td>Two MAC addresses claiming one IP, or one MAC answering for many IPs</td>
+                        <td>ARP poisoning</td>
+                    </tr>
+                    <tr>
+                        <td>Usernames and passwords visible in HTTP, FTP, or Telnet</td>
+                        <td>Plaintext credentials; use encrypted protocols</td>
+                    </tr>
+                    <tr>
+                        <td>DHCP Offers from an unexpected server</td>
+                        <td>Rogue DHCP server</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <pre><code>10.1.1.5 -&gt; 8.8.8.8 DNS Standard query
+                    6.6.6.6 -&gt; 10.1.1.5 TCP SYN
+                    6.6.6.6 -&gt; 10.1.1.5 TCP SYN
+                    6.6.6.6 -&gt; 10.1.1.5 TCP SYN &lt;-- repeated SYNs from one source: SYN flood</code></pre>
+
+            <h3 id="incident-response">Incident Response</h3>
+
+            <p>Security is not only about stopping attacks; it is also about what you do when something suspicious
+                appears. A basic workflow:</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    A["1. Detect<br />alert, log, or user report"] --> B["2. Contain<br />isolate host or port"] -->
+                    C["3. Investigate<br />logs, captures, accounts"] --> D["4. Recover<br />restore from clean
+                    backups"] --> E["5. Improve<br />document and update controls"]
+                    E -.-> A
+                </pre>
+                <p class="diagram-caption">Figure 9: A mini incident-response cycle. Formal frameworks such as NIST add
+                    Preparation beforehand and a separate Eradication step.</p>
+            </div>
+
+            <p>If a rogue DHCP server is discovered, the first move is containment: unplug the device or shut down the
+                switch port, then verify that clients received correct addresses and renew them.</p>
+
+            <h3 id="security-ops">Proactive Security Operations</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Practice</th>
+                        <th>Purpose</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Vulnerability scanning</strong></td>
+                        <td>Automated tools (Nessus, OpenVAS) find known vulnerabilities and misconfigurations. Run
+                            regularly.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Penetration testing</strong></td>
+                        <td>Authorized simulated attacks (red team) show whether weaknesses can really be exploited. The
+                            defending team is the blue team; a collaborative effort is sometimes called purple teaming.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Honeypots</strong></td>
+                        <td>Decoys that lure attackers, reveal their methods, and trigger alerts.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>SIEM</strong></td>
+                        <td>Aggregates and correlates logs (Splunk, QRadar) to detect incidents (Module 8).</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Security policies</strong></td>
+                        <td>Acceptable Use Policy (AUP), password policy, data classification, incident response plan,
+                            physical access rules.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="columns">
+                <div class="callout callout-danger">
+                    <div class="callout-title">The Attacker (Red Team)</div>
+                    <ul>
+                        <li><strong>Spoofing:</strong> hiding identity</li>
+                        <li><strong>Poisoning:</strong> redirecting traffic</li>
+                        <li><strong>Cracking:</strong> breaking passwords</li>
+                    </ul>
+                </div>
+                <div class="callout callout-success">
+                    <div class="callout-title">The Defender (Blue Team)</div>
+                    <ul>
+                        <li><strong>Snooping and filtering:</strong> stopping rogue services</li>
+                        <li><strong>Honeypots:</strong> trapping intruders</li>
+                        <li><strong>Analysis:</strong> seeing the truth in logs and captures</li>
+                    </ul>
+                </div>
+            </div>
+
+            <h3 id="resources">Additional Resources</h3>
+
+            <ul>
+                <li><strong>CVE (MITRE)</strong> and <strong>NVD (NIST)</strong>: the vulnerability dictionary and
+                    scored database.</li>
+                <li><strong>OWASP Top 10</strong>: the most critical web-application risks.</li>
+                <li><strong>TryHackMe</strong> and similar: legal practice labs for learning security hands-on.</li>
+                <li>Read the documentation before the attackers do.</li>
+            </ul>
+
+            <div class="callout callout-success">
+                <div class="callout-title">Beginner Checklist: What to Turn On First</div>
+                <div class="columns">
+                    <div><strong>Highest priority</strong>
+                        <ul>
+                            <li>MFA for accounts that reach sensitive systems</li>
+                            <li>Automatic patching for endpoints and servers</li>
+                            <li>Backups that you have actually tested</li>
+                        </ul>
+                    </div>
+                    <div><strong>Next layer</strong>
+                        <ul>
+                            <li>Least privilege for users and administrators</li>
+                            <li>Logging and alerting on important systems</li>
+                            <li>DHCP snooping, port security, and basic ACLs at the network edge</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-divider">
+                <h2>Module Summary</h2>
+            </div>
+
+            <div class="module-summary" id="module-summary">
+                <h2>Module 9 Summary</h2>
+                <div class="columns">
+                    <div>
+                        <h3 style="margin-top:0;">Foundations</h3>
+                        <ul>
+                            <li>CIA triad: confidentiality (encryption, access control), integrity (hashing,
+                                signatures), availability (redundancy, DDoS mitigation).</li>
+                            <li>AAA: authentication, authorization, accounting.</li>
+                            <li>Symmetric encryption is fast with a shared key; asymmetric uses a key pair; hashes are
+                                one-way fingerprints.</li>
+                            <li>A vulnerability is exploited; a patch fixes it; a zero-day has no patch yet.</li>
+                        </ul>
+                        <h3>Threats</h3>
+                        <ul>
+                            <li>Attackers range from script kiddies to APTs; insiders (often accidental) are a major
+                                risk.</li>
+                            <li>DoS/DDoS attacks availability; botnets of hacked devices power DDoS.</li>
+                            <li>Virus needs a user, worm spreads itself, trojan disguises itself, ransomware encrypts
+                                for payment.</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 style="margin-top:0;">Spoofing and Rogues</h3>
+                        <ul>
+                            <li>MAC, IP, ARP, and DNS spoofing forge identity; ARP poisoning enables on-path attacks.
+                            </li>
+                            <li>VLAN hopping uses double tagging; avoid VLAN 1 and set a separate native VLAN.</li>
+                            <li>Rogue DHCP servers and evil twins redirect traffic; use DHCP snooping, 802.1X, and
+                                wireless IDS.</li>
+                        </ul>
+                        <h3>People and Defense</h3>
+                        <ul>
+                            <li>Phishing, spear phishing, whaling, vishing, smishing, tailgating. Verify out-of-band.
+                            </li>
+                            <li>Password attacks: brute force, dictionary, rainbow tables. Defend with length, salting,
+                                and MFA.</li>
+                            <li>Defense in depth: physical, technical, administrative layers.</li>
+                            <li>Vulnerability scans, penetration tests, honeypots, SIEM, and an incident response plan.
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="callout callout-warning">
+                <div class="callout-title">Next Steps</div>
+                <p>Module 10 covers the tools for controlling who gets in and what they can do: authentication,
+                    authorization, directory services, hardening, switch security, and ACLs.</p>
+            </div>
+
+            <footer class="chapter-footer">
+                <p class="attribution"><strong>Attribution and changes.</strong> Based on <a
+                        href="https://brendanpshea.github.io/intro_network_notes/">Introduction to Networking: An Open
+                        Textbook</a> by <a href="https://brendanpshea.github.io/intro_network_notes/">Brendan Shea,
+                        PhD</a>, Rochester Community and Technical College, licensed under <a
+                        href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. This unofficial interim
+                    chapter was generated from the author&rsquo;s PDF lecture slides (text expanded, reorganized,
+                    diagrams redrawn, styling modified) and is not endorsed by the author. It is for non-commercial
+                    classroom use only and should be replaced by the author&rsquo;s official chapter once published.</p>
+                <nav class="chapter-nav">
+                    <a href="../network_08_operations_monitor/index.html">&larr; Previous: Module 8: Network Operations
+                        &amp; Monitoring</a>
+                    <a href="../network_10_auth_access_hardening/index.html">Next: Module 10: Authentication, Access
+                        &amp; Hardening &rarr;</a>
+                </nav>
+            </footer>
+        </main>
+    </div>
+</body>
+
+</html>

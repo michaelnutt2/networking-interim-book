@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Module 6: Network Services &mdash; TCP and UDP, DHCP, APIPA, SLAAC, DHCPv6, and DNS. (Unofficial interim adaptation of Brendan Shea's CC BY-NC 4.0 open textbook.)">
+    <meta name="robots" content="noindex">
+    <title>Module 6: Network Services — Introduction to Networking (Interim Adaptation)</title>
+    <link rel="stylesheet" href="../../assets/chapters.css">
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({
+            startOnLoad: true, theme: 'base', securityLevel: 'loose',
+            flowchart: {useMaxWidth: true, htmlLabels: true, curve: 'basis'},
+            sequence: {useMaxWidth: true, mirrorActors: false},
+            themeVariables: {
+                background: '#ffffff', primaryColor: '#e8f1fb', primaryBorderColor: '#004a88',
+                primaryTextColor: '#1f2a37', lineColor: '#004a88', secondaryColor: '#fff7e0',
+                tertiaryColor: '#f0fdf4', edgeLabelBackground: '#ffffff', nodeBorder: '#004a88',
+                clusterBkg: '#f4f7fb', titleColor: '#1f2a37'
+            }
+        });
+    </script>
+</head>
+
+<body>
+    <div class="interim-banner">
+        <div class="banner-inner">
+            <strong class="banner-label">Unofficial interim adaptation</strong>
+            This chapter was <strong>not written by the original author</strong>. It was generated from the
+            author&rsquo;s PDF lecture slides and written to match the style of Modules 1&ndash;5, for classroom use
+            until the author publishes the official chapter.
+            Original work: <a href="https://brendanpshea.github.io/intro_network_notes/">Introduction to Networking: An
+                Open Textbook</a> by
+            <a href="https://brendanpshea.github.io/intro_network_notes/">Brendan Shea, PhD</a>, Rochester Community and
+            Technical College, licensed under
+            <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. <strong>Changes made:</strong>
+            slide content expanded into prose, reorganized, and illustrated with newly drawn diagrams; styling modified.
+            Any errors are not the original author&rsquo;s. Please use the <a
+                href="https://brendanpshea.github.io/intro_network_notes/">author&rsquo;s site</a> for the official
+            version.
+        </div>
+    </div>
+    <div class="page-wrapper">
+
+        <aside class="sidebar">
+            <a href="../../index.html" class="back-link">&larr; All Modules</a>
+            <nav>
+                <a href="#introduction" class="toc-h2">Introduction</a>
+                <a href="#review-module-5" class="toc-h3">Review from Module 5</a>
+                <a href="#learning-outcomes" class="toc-h3">Learning Outcomes</a>
+                <a href="#transport" class="toc-h2">Transport Layer Services</a>
+                <a href="#layer-4" class="toc-h3">Layer 4: Host-to-Host Communication</a>
+                <a href="#tcp" class="toc-h3">TCP: Reliable Delivery</a>
+                <a href="#handshake" class="toc-h3">The TCP Three-Way Handshake</a>
+                <a href="#teardown" class="toc-h3">TCP Connection Teardown</a>
+                <a href="#udp" class="toc-h3">UDP: Fast and Simple</a>
+                <a href="#common-ports" class="toc-h3">Common TCP and UDP Ports</a>
+                <a href="#netstat" class="toc-h3">Viewing Connections with netstat</a>
+                <a href="#dhcp" class="toc-h2">DHCP Address Management</a>
+                <a href="#dhcp-overview" class="toc-h3">The Problem DHCP Solves</a>
+                <a href="#dora" class="toc-h3">The DORA Process</a>
+                <a href="#leases" class="toc-h3">Leases and Renewal</a>
+                <a href="#dhcp-scope" class="toc-h3">Configuring a DHCP Scope</a>
+                <a href="#dhcp-options" class="toc-h3">DHCP Options</a>
+                <a href="#reservations-exclusions" class="toc-h3">Reservations and Exclusions</a>
+                <a href="#dhcp-relay" class="toc-h3">DHCP Relay and IP Helper</a>
+                <a href="#apipa" class="toc-h3">APIPA: Automatic Private IP Addressing</a>
+                <a href="#dhcp-troubleshooting" class="toc-h3">DHCP Troubleshooting</a>
+                <a href="#ipv6" class="toc-h2">IPv6 Address Assignment</a>
+                <a href="#slaac" class="toc-h3">SLAAC: Stateless Address Autoconfiguration</a>
+                <a href="#eui64" class="toc-h3">EUI-64 and Privacy Addresses</a>
+                <a href="#dhcpv6" class="toc-h3">DHCPv6</a>
+                <a href="#dns" class="toc-h2">DNS Resolution Services</a>
+                <a href="#dns-overview" class="toc-h3">DNS: The Internet&rsquo;s Phone Book</a>
+                <a href="#dns-hierarchy" class="toc-h3">The DNS Hierarchy</a>
+                <a href="#dns-resolution" class="toc-h3">How Name Resolution Works</a>
+                <a href="#dns-records" class="toc-h3">DNS Record Types</a>
+                <a href="#dns-config" class="toc-h3">DNS Server Configuration</a>
+                <a href="#dns-tools" class="toc-h3">DNS Troubleshooting Tools</a>
+                <a href="#module-summary" class="toc-h2">Module Summary</a>
+            </nav>
+        </aside>
+
+        <main class="content">
+            <header class="chapter-header">
+                <span class="module-label">Module 6</span>
+                <h1>Network Services</h1>
+                <p class="subtitle">Transport protocols, DHCP address management, IPv6 auto-configuration, and DNS name
+                    resolution.</p>
+            </header>
+
+            <h2 id="introduction">Introduction</h2>
+
+            <p>Module 5 showed how packets find their way across networks: routers forward them, NAT and firewalls
+                control the network edge, and VLANs divide the LAN. All of that assumes something we have not yet
+                explained. Before a laptop can send a single routed packet, it needs an <strong class="key-term">IP
+                    address</strong>, a <strong class="key-term">subnet mask</strong>, a <strong
+                    class="key-term">default gateway</strong>, and a way to turn a name like <em>www.example.com</em>
+                into an address. This module covers the services that supply those pieces.</p>
+
+            <p>The module starts at <strong class="key-term">Layer 4</strong>, where TCP and UDP carry data between
+                applications and ports identify the service on the other end. It then covers <strong
+                    class="key-term">DHCP</strong>, which hands out IPv4 configuration automatically, along with its
+                fallback (<strong class="key-term">APIPA</strong>) and the IPv6 equivalents (<strong
+                    class="key-term">SLAAC</strong> and <strong class="key-term">DHCPv6</strong>). It finishes with
+                <strong class="key-term">DNS</strong>, the distributed system that makes the internet usable by humans.
+            </p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    C["Client<br />(no configuration yet)"] -->|"1. Get IP address"| D["DHCP server"]
+                    D -->|"2. Address, mask, gateway, DNS"| C
+                    C -->|"3. Resolve name"| N["DNS resolver"]
+                    N -->|"4. IP address returned"| C
+                    C -->|"5. Connect (TCP or UDP)"| W["Web server"]
+                </pre>
+                <p class="diagram-caption">Figure 1: Almost every network session begins with the same services: DHCP
+                    supplies the configuration, DNS supplies the destination address, and TCP or UDP carries the
+                    conversation.</p>
+            </div>
+
+            <h3 id="review-module-5">Review from Module 5</h3>
+
+            <div class="review-section">
+                <p>Module 5 explained that routers forward packets using destination IP addresses and routing tables,
+                    that NAT/PAT lets private hosts share public addresses, and that VLANs create separate broadcast
+                    domains.
+                    The key fact for this module is the last one: a <strong class="key-term">broadcast</strong> stays
+                    inside its VLAN or subnet. Routers do not forward it. That single rule explains why DHCP needs a
+                    relay agent and why a mis-assigned VLAN is a common cause of &ldquo;no address&rdquo; problems.</p>
+                <div class="callout callout-warning">
+                    <div class="callout-title">The Missing Piece</div>
+                    <p>We can route packets, but how do devices get their addresses in the first place, and how do they
+                        find services by name? Module 6 answers both questions.</p>
+                </div>
+            </div>
+
+            <h3 id="learning-outcomes">Learning Outcomes</h3>
+
+            <div class="learning-outcomes">
+                <p>After completing this module, you will be able to:</p>
+                <ul>
+                    <li>Explain the differences between TCP (reliable, connection-oriented) and UDP (fast,
+                        connectionless) and choose the appropriate protocol for a given use case.</li>
+                    <li>Describe how ports (0&ndash;65535) identify services and how a socket (IP address plus port)
+                        identifies one end of a connection.</li>
+                    <li>Configure DHCP scopes, reservations, exclusions, and options, and explain the DORA process and
+                        lease renewal.</li>
+                    <li>Explain how a DHCP relay agent (IP helper) lets one server serve many subnets, and troubleshoot
+                        common DHCP failures.</li>
+                    <li>Describe APIPA (169.254.0.0/16) as a fallback and explain why it signals a DHCP problem.</li>
+                    <li>Explain IPv6 SLAAC using Router Advertisements, and compare stateless and stateful DHCPv6.</li>
+                    <li>Describe the DNS hierarchy, the resolution process, caching and TTL, and the common record types
+                        (A, AAAA, CNAME, MX, PTR, and others).</li>
+                    <li>Use <code>nslookup</code>, <code>dig</code>, <code>ipconfig</code>, and <code>netstat</code> to
+                        diagnose service problems.</li>
+                </ul>
+            </div>
+
+            <div class="section-divider" id="transport">
+                <h2>Transport Layer Services</h2>
+            </div>
+
+            <h3 id="layer-4">Layer 4: Host-to-Host Communication</h3>
+
+            <p>IP delivers packets from one host to another, but a modern computer runs many networked programs at once:
+                a browser, an email client, a chat application, and background update services. The <strong
+                    class="key-term">transport layer</strong> (Layer 4) solves this by adding <strong
+                    class="key-term">port numbers</strong> so that data arriving at a host can be handed to the correct
+                application. A port is a 16-bit number, so the range is 0 to 65535.</p>
+
+            <p>A <strong class="key-term">socket</strong> is the combination of an IP address and a port number, such as
+                <code>10.0.0.5:443</code> for a web server. A single connection is identified by two sockets, one at
+                each end, plus the protocol. That is how a server can handle thousands of browsers at once: each client
+                connects from a different source socket.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Port range</th>
+                        <th>Name</th>
+                        <th>Use</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>0&ndash;1023</td>
+                        <td>Well-known ports</td>
+                        <td>Standard services (HTTP, SSH, DNS). On most systems only privileged processes may listen
+                            here.</td>
+                    </tr>
+                    <tr>
+                        <td>1024&ndash;49151</td>
+                        <td>Registered ports</td>
+                        <td>Assigned to specific applications and vendors (for example, 3389 for RDP and 3306 for
+                            MySQL).</td>
+                    </tr>
+                    <tr>
+                        <td>49152&ndash;65535</td>
+                        <td>Dynamic / ephemeral ports</td>
+                        <td>Chosen temporarily by the client operating system as the source port for outgoing
+                            connections.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout callout-info">
+                <div class="callout-title">Why Source Ports Matter</div>
+                <p>When your browser opens a connection to a web server, the destination port is 443 (HTTPS) but the
+                    source port is a random ephemeral port such as 54321. The response comes back to that source port,
+                    which is how your computer knows which program the reply belongs to. PAT, covered in Module 5, uses
+                    exactly the same port numbers to keep many private hosts apart behind one public address.</p>
+            </div>
+
+            <h3 id="tcp">TCP: Reliable Delivery</h3>
+
+            <p><strong class="key-term">TCP (Transmission Control Protocol)</strong> is <strong
+                    class="key-term">connection-oriented</strong>: the two hosts establish a session before any data
+                moves, and both sides keep state for the length of the conversation. TCP provides:</p>
+
+            <ul>
+                <li><strong class="key-term">Reliability</strong>: every segment is acknowledged, and lost segments are
+                    retransmitted.</li>
+                <li><strong class="key-term">Ordering</strong>: sequence numbers let the receiver reassemble data in the
+                    order it was sent, even if packets arrive out of order.</li>
+                <li><strong class="key-term">Error checking</strong>: a checksum detects corrupted segments.</li>
+                <li><strong class="key-term">Flow control</strong>: the receiver advertises a window size so a fast
+                    sender cannot overwhelm a slow receiver.</li>
+                <li><strong class="key-term">Congestion control</strong>: TCP slows down when it detects loss, which
+                    helps keep shared links usable.</li>
+            </ul>
+
+            <p>The price of these guarantees is overhead. A TCP header is at least 20 bytes and includes source and
+                destination ports, a sequence number, an acknowledgment number, control flags (SYN, ACK, FIN, RST, PSH,
+                URG), a window size, and a checksum. Applications that need every byte to arrive intact, such as web
+                pages, file transfers, email, and remote shells, use TCP.</p>
+
+            <h3 id="handshake">The TCP Three-Way Handshake</h3>
+
+            <p>Before sending data, TCP performs a <strong class="key-term">three-way handshake</strong> to synchronize
+                sequence numbers and confirm that both hosts are reachable and ready.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    sequenceDiagram
+                    participant C as Client
+                    participant S as Server
+                    C->>S: 1. SYN (SEQ=100) "I want to connect"
+                    S->>C: 2. SYN-ACK (SEQ=300, ACK=101) "OK, I acknowledge"
+                    C->>S: 3. ACK (ACK=301) "Connection established"
+                    Note over C,S: Data can now flow in both directions
+                </pre>
+                <p class="diagram-caption">Figure 2: The three-way handshake. Each side picks an initial sequence
+                    number, and each acknowledgment is the other side&rsquo;s number plus one.</p>
+            </div>
+
+            <div class="callout callout-success">
+                <div class="callout-title">Memory Tip</div>
+                <p>Think: <strong>Send</strong> (SYN), <strong>Send back with Ack</strong> (SYN-ACK),
+                    <strong>Acknowledge</strong> (ACK). A SYN-ACK in a packet capture proves that the server is
+                    listening on that port. A RST in reply to a SYN means nothing is listening, and silence usually
+                    means a firewall dropped the packet. Module 8 uses exactly this behavior to explain how port
+                    scanners work.</p>
+            </div>
+
+            <h3 id="teardown">TCP Connection Teardown</h3>
+
+            <p>A TCP connection closes gracefully with a four-step exchange, because each direction of the connection is
+                closed independently. Either side may start the close.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    sequenceDiagram
+                    participant C as Client
+                    participant S as Server
+                    C->>S: 1. FIN "I am done sending"
+                    S->>C: 2. ACK "Got it"
+                    S->>C: 3. FIN "I am done too"
+                    C->>S: 4. ACK "Goodbye"
+                    Note over C: TIME_WAIT before the socket is reused
+                </pre>
+                <p class="diagram-caption">Figure 3: Graceful close. The side that closes first waits in TIME_WAIT so
+                    that late packets from the old connection cannot be mistaken for a new one.</p>
+            </div>
+
+            <p>An <strong class="key-term">abrupt close</strong> uses the <strong class="key-term">RST</strong> flag,
+                which terminates the connection immediately without the four-step exchange. RST is sent when something
+                goes wrong: a packet arrives for a port with no listener, an application crashes, or a firewall
+                deliberately resets a connection.</p>
+
+            <h3 id="udp">UDP: Fast and Simple</h3>
+
+            <p><strong class="key-term">UDP (User Datagram Protocol)</strong> is <strong
+                    class="key-term">connectionless</strong>. There is no handshake, no acknowledgment, no
+                retransmission, and no ordering. A sender simply transmits datagrams and hopes they arrive, which is why
+                UDP is described as &ldquo;fire and forget.&rdquo; The UDP header is only 8 bytes: source port,
+                destination port, length, and checksum.</p>
+
+            <p>This simplicity is a feature. For a DNS query, the whole request and response each fit in one packet, so
+                a TCP handshake would more than double the number of packets for no benefit. For a voice call, a
+                retransmitted packet that arrives 300 ms late is worse than no packet at all, because the audio has
+                already moved on. UDP lets the application decide what to do about loss.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Feature</th>
+                        <th>TCP</th>
+                        <th>UDP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Connection</td>
+                        <td>Connection-oriented (handshake first)</td>
+                        <td>Connectionless</td>
+                    </tr>
+                    <tr>
+                        <td>Reliability</td>
+                        <td>Guaranteed delivery with retransmission</td>
+                        <td>Best effort</td>
+                    </tr>
+                    <tr>
+                        <td>Ordering</td>
+                        <td>In-order delivery</td>
+                        <td>No ordering</td>
+                    </tr>
+                    <tr>
+                        <td>Flow / congestion control</td>
+                        <td>Yes</td>
+                        <td>No (the application must handle it)</td>
+                    </tr>
+                    <tr>
+                        <td>Speed</td>
+                        <td>Slower</td>
+                        <td>Faster</td>
+                    </tr>
+                    <tr>
+                        <td>Header size</td>
+                        <td>20+ bytes</td>
+                        <td>8 bytes</td>
+                    </tr>
+                    <tr>
+                        <td>Typical uses</td>
+                        <td>HTTP/S, FTP, SSH, SMTP, Telnet</td>
+                        <td>DNS queries, DHCP, TFTP, SNMP, VoIP, streaming, games</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="columns">
+                <div class="callout callout-info">
+                    <div class="callout-title">Use TCP when&hellip;</div>
+                    <ul>
+                        <li>Data must arrive complete (files, email)</li>
+                        <li>Order matters (web pages)</li>
+                        <li>Errors are unacceptable (banking)</li>
+                    </ul>
+                </div>
+                <div class="callout callout-success">
+                    <div class="callout-title">Use UDP when&hellip;</div>
+                    <ul>
+                        <li>Speed is critical (gaming, live video)</li>
+                        <li>Messages are small queries (DNS lookups)</li>
+                        <li>Some loss is tolerable (streaming, voice)</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="callout callout-info">
+                <div class="callout-title">Newer Protocols Blur the Line</div>
+                <p>Some modern protocols build reliability on top of UDP so they can avoid TCP&rsquo;s connection setup
+                    delay. HTTP/3 uses QUIC, which runs over UDP and adds its own loss recovery and encryption. Module 7
+                    returns to this.</p>
+            </div>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; The Mission Communications Problem</div>
+                <p>Batman is pursuing criminals through Gotham while coordinating with Oracle at the Clocktower. He
+                    needs to do two things at the same time: (1) transfer surveillance footage from the Batmobile
+                    cameras to Oracle&rsquo;s servers (large video files, and no frames may be lost), and (2) keep up
+                    real-time voice communication with Oracle during the high-speed chase (some audio glitches are
+                    acceptable). The Batcomputer must choose the right transport protocol for each task.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>Which protocol should be used for the video file transfer? Why?</li>
+                    <li>Which protocol should be used for the voice communication? Why?</li>
+                    <li>What would happen if the protocols were swapped?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; The Mission Communications Problem</div>
+                <ol>
+                    <li><strong>Video files: TCP.</strong> Missing frames would corrupt the evidence, and TCP guarantees
+                        complete, ordered delivery.</li>
+                    <li><strong>Voice: UDP.</strong> Real-time audio is more useful with a brief glitch than with a
+                        delay while lost packets are retransmitted.</li>
+                    <li><strong>If swapped:</strong> the file transfer over UDP could silently lose data and arrive
+                        corrupted, while voice over TCP would stall and lag whenever a packet was lost. Match the
+                        protocol to the need: reliability versus speed.</li>
+                </ol>
+            </div>
+
+            <h3 id="common-ports">Common TCP and UDP Ports</h3>
+
+            <p>Network technicians are expected to recognize the standard port for common services. This table lists the
+                ones you should know, and it will come up again in firewall rules (Module 5), port scans (Module 8), and
+                security (Modules 9&ndash;11). It is also heavily tested on the CompTIA Network+ exam.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Port</th>
+                        <th>Protocol</th>
+                        <th>Service</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>20&ndash;21</td>
+                        <td>TCP</td>
+                        <td>FTP</td>
+                        <td>File Transfer Protocol (21 control, 20 data)</td>
+                    </tr>
+                    <tr>
+                        <td>22</td>
+                        <td>TCP</td>
+                        <td>SSH</td>
+                        <td>Secure Shell (also used by SFTP)</td>
+                    </tr>
+                    <tr>
+                        <td>23</td>
+                        <td>TCP</td>
+                        <td>Telnet</td>
+                        <td>Remote terminal (insecure, cleartext)</td>
+                    </tr>
+                    <tr>
+                        <td>25</td>
+                        <td>TCP</td>
+                        <td>SMTP</td>
+                        <td>Email sending between servers</td>
+                    </tr>
+                    <tr>
+                        <td>53</td>
+                        <td>TCP/UDP</td>
+                        <td>DNS</td>
+                        <td>Domain Name System</td>
+                    </tr>
+                    <tr>
+                        <td>67&ndash;68</td>
+                        <td>UDP</td>
+                        <td>DHCP</td>
+                        <td>Server (67) and client (68)</td>
+                    </tr>
+                    <tr>
+                        <td>80</td>
+                        <td>TCP</td>
+                        <td>HTTP</td>
+                        <td>Web (unencrypted)</td>
+                    </tr>
+                    <tr>
+                        <td>110</td>
+                        <td>TCP</td>
+                        <td>POP3</td>
+                        <td>Email retrieval</td>
+                    </tr>
+                    <tr>
+                        <td>143</td>
+                        <td>TCP</td>
+                        <td>IMAP</td>
+                        <td>Email retrieval</td>
+                    </tr>
+                    <tr>
+                        <td>443</td>
+                        <td>TCP</td>
+                        <td>HTTPS</td>
+                        <td>Web (encrypted with TLS)</td>
+                    </tr>
+                    <tr>
+                        <td>3389</td>
+                        <td>TCP</td>
+                        <td>RDP</td>
+                        <td>Remote Desktop</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3 id="netstat">Viewing Connections with netstat</h3>
+
+            <p>The <code>netstat</code> command shows active connections, listening ports, and network statistics on the
+                local host. It is the quickest way to answer &ldquo;what is this machine listening on, and who is it
+                talking to?&rdquo; Administrators use it to confirm that a service is running and security analysts use
+                it to spot unexpected services or suspicious outbound connections.</p>
+
+            <pre><code>$ netstat -ant
+                    Proto Local Address Foreign Address State
+                    tcp 0.0.0.0:22 *:* LISTEN
+                    tcp 0.0.0.0:80 *:* LISTEN
+                    tcp 10.0.0.5:443 52.1.2.3:54321 ESTABLISHED
+                    udp 0.0.0.0:53 *:*</code></pre>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Option</th>
+                        <th>Meaning</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>-a</code></td>
+                        <td>Show all connections and listening ports</td>
+                    </tr>
+                    <tr>
+                        <td><code>-n</code></td>
+                        <td>Numeric output (do not resolve names, which is faster and clearer)</td>
+                    </tr>
+                    <tr>
+                        <td><code>-t</code> / <code>-u</code></td>
+                        <td>TCP only / UDP only</td>
+                    </tr>
+                    <tr>
+                        <td><code>-l</code></td>
+                        <td>Listening sockets only (Linux)</td>
+                    </tr>
+                    <tr>
+                        <td><code>-p</code></td>
+                        <td>Show the process ID or program name (Linux; administrator rights needed)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>In the output, <code>LISTEN</code> means a service is waiting for connections, <code>ESTABLISHED</code>
+                means an active session, and a local address of <code>0.0.0.0</code> means the service accepts
+                connections on all interfaces. On modern Linux systems the <code>ss</code> command is a faster
+                replacement with similar options.</p>
+
+            <div class="section-divider" id="dhcp">
+                <h2>DHCP Address Management</h2>
+            </div>
+
+            <h3 id="dhcp-overview">The Problem DHCP Solves</h3>
+
+            <p>Configuring an address on every device by hand does not scale. On a network of 500 devices, a single typo
+                creates a duplicate address, and moving a laptop to a different subnet means reconfiguring it. <strong
+                    class="key-term">DHCP (Dynamic Host Configuration Protocol)</strong> automates the work. A DHCP
+                server leases each client an IP address together with a subnet mask, default gateway, DNS servers, and
+                other settings.</p>
+
+            <p>DHCP is a client-server protocol that runs over UDP. The server listens on <strong class="key-term">UDP
+                    port 67</strong> and the client uses <strong class="key-term">UDP port 68</strong>. Addresses are
+                <strong class="key-term">leased</strong>, not permanently assigned, which means unused addresses return
+                to the pool automatically when devices leave.</p>
+
+            <h3 id="dora">The DORA Process</h3>
+
+            <p>A client with no address cannot send unicast traffic, so the exchange begins with broadcasts. The four
+                messages are remembered by the acronym <strong class="key-term">DORA</strong>: Discover, Offer, Request,
+                Acknowledge.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    sequenceDiagram
+                    participant C as Client (no IP yet)
+                    participant S as DHCP Server
+                    C->>S: 1. DISCOVER (broadcast) "Anyone have an IP for me?"
+                    S->>C: 2. OFFER "Here is 192.168.1.100"
+                    C->>S: 3. REQUEST (broadcast) "I will take that one"
+                    S->>C: 4. ACKNOWLEDGE "It is yours for 8 hours"
+                </pre>
+                <p class="diagram-caption">Figure 4: DORA. The Discover is a broadcast from 0.0.0.0 to 255.255.255.255.
+                    The Request is also broadcast so that any other DHCP servers that made offers know their offers were
+                    declined.</p>
+            </div>
+
+            <p>The memory trick is &ldquo;DORA the Explorer finds IP addresses.&rdquo; Two details are worth knowing.
+                First, the Request is broadcast on purpose: if several servers responded with offers, every server
+                learns which one the client chose. Second, a well-behaved client checks the offered address (often with
+                an ARP probe) before it starts using it, to catch duplicates.</p>
+
+            <h3 id="leases">Leases and Renewal</h3>
+
+            <p>The address is <strong class="key-term">leased</strong> for a fixed period, typically from 8 hours to 8
+                days. Short leases suit environments where devices come and go, such as guest Wi-Fi or a coffee shop,
+                because addresses return to the pool quickly. Long leases suit stable networks where the same devices
+                stay for months.</p>
+
+            <p>The client does not wait for the lease to expire. At <strong>50%</strong> of the lease time it tries to
+                renew with the same server by unicast. If that fails, at roughly <strong>87.5%</strong> it broadcasts a
+                request to any server (called rebinding). If the lease expires with no answer, the client must stop
+                using the address and start over with a new Discover.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    A["Lease granted<br />(T = 0)"] --> B["50% of lease<br />Renew with the same server"]
+                    B -->|"No reply"| C["87.5% of lease<br />Rebind with any server"]
+                    C -->|"No reply"| D["Lease expires<br />Stop using address, send DISCOVER"]
+                    B -->|"ACK received"| A
+                    C -->|"ACK received"| A
+                </pre>
+                <p class="diagram-caption">Figure 5: Lease timeline. A successful renewal restarts the lease clock.</p>
+            </div>
+
+            <h3 id="dhcp-scope">Configuring a DHCP Scope</h3>
+
+            <p>A <strong class="key-term">scope</strong> defines the range of addresses a DHCP server can hand out for
+                one subnet. Every scope needs an address range, a subnet mask, a lease duration, and the options clients
+                need. Here is a typical scope:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Setting</th>
+                        <th>Example value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Start address</td>
+                        <td>192.168.1.100</td>
+                    </tr>
+                    <tr>
+                        <td>End address</td>
+                        <td>192.168.1.200</td>
+                    </tr>
+                    <tr>
+                        <td>Subnet mask</td>
+                        <td>255.255.255.0</td>
+                    </tr>
+                    <tr>
+                        <td>Addresses available</td>
+                        <td>101</td>
+                    </tr>
+                    <tr>
+                        <td>Default gateway</td>
+                        <td>192.168.1.1</td>
+                    </tr>
+                    <tr>
+                        <td>DNS servers</td>
+                        <td>192.168.1.10, 8.8.8.8</td>
+                    </tr>
+                    <tr>
+                        <td>Lease time</td>
+                        <td>8 hours</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout callout-success">
+                <div class="callout-title">Best Practice</div>
+                <p>Do not give the scope the whole subnet. Leave part of the range <em>outside</em> the scope for
+                    devices with static addresses, such as routers, servers, printers, and switches. In this example,
+                    192.168.1.1&ndash;99 stays available for static assignments.</p>
+            </div>
+
+            <h3 id="dhcp-options">DHCP Options</h3>
+
+            <p>Besides the address itself, DHCP delivers configuration through numbered <em>options</em> that travel in
+                the Offer and Acknowledge messages. Clients typically receive all of these in one exchange:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Option</th>
+                        <th>Name</th>
+                        <th>Purpose</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>1</td>
+                        <td>Subnet mask</td>
+                        <td>Size of the network</td>
+                    </tr>
+                    <tr>
+                        <td>3</td>
+                        <td>Default gateway (router)</td>
+                        <td>Where to send off-subnet traffic</td>
+                    </tr>
+                    <tr>
+                        <td>6</td>
+                        <td>DNS servers</td>
+                        <td>Where to resolve names</td>
+                    </tr>
+                    <tr>
+                        <td>15</td>
+                        <td>Domain name</td>
+                        <td>DNS suffix appended to short names</td>
+                    </tr>
+                    <tr>
+                        <td>42</td>
+                        <td>NTP servers</td>
+                        <td>Time sources (important for logs, certificates, and authentication)</td>
+                    </tr>
+                    <tr>
+                        <td>51</td>
+                        <td>Lease time</td>
+                        <td>Duration of the lease in seconds</td>
+                    </tr>
+                    <tr>
+                        <td>66</td>
+                        <td>TFTP server name</td>
+                        <td>Boot server for network boot and device provisioning</td>
+                    </tr>
+                    <tr>
+                        <td>150</td>
+                        <td>TFTP server address (Cisco)</td>
+                        <td>Where IP phones fetch their configuration</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>Options 43 and 60 carry vendor-specific information, which lets specialized devices such as wireless
+                access points and IP phones discover the controller or call server they should use.</p>
+
+            <h3 id="reservations-exclusions">Reservations and Exclusions</h3>
+
+            <div class="columns">
+                <div class="callout callout-info">
+                    <div class="callout-title">Reservation</div>
+                    <p>A reservation binds a specific IP address to a specific MAC address. The device still uses DHCP,
+                        but it always receives the same address.</p>
+                    <p><strong>Use for:</strong> servers, network printers, security cameras, VoIP phones.</p>
+                    <pre style="margin:0.5rem 0 0;font-size:0.88rem;">MAC: AA:BB:CC:11:22:33
+                        Reserved IP: 192.168.1.50</pre>
+                </div>
+                <div class="callout callout-warning">
+                    <div class="callout-title">Exclusion</div>
+                    <p>An exclusion removes addresses from the pool so the server will never hand them out.</p>
+                    <p><strong>Use for:</strong> statically configured devices, router interfaces, and any address
+                        already in use.</p>
+                </div>
+            </div>
+
+            <p>The difference is: a <strong class="key-term">reservation</strong> says &ldquo;this device always gets
+                this address from DHCP,&rdquo; while an <strong class="key-term">exclusion</strong> says &ldquo;DHCP
+                never touches this address.&rdquo; Reservations keep configuration centralized (change a printer&rsquo;s
+                address in one place), while static configuration on the device itself leaves nothing to manage
+                centrally but must be tracked carefully, as Module 8 discusses under IP address management.</p>
+
+            <h3 id="dhcp-relay">DHCP Relay and IP Helper</h3>
+
+            <p>DHCP Discover is a broadcast, and routers do not forward broadcasts. If DHCP worked only on the local
+                subnet, every subnet would need its own DHCP server. A <strong class="key-term">DHCP relay
+                    agent</strong> (configured on Cisco devices with the <code>ip helper-address</code> command) solves
+                this. It listens for DHCP broadcasts on its interface and forwards them as unicast to a DHCP server on
+                another subnet, adding the address of the interface that received the request so the server knows which
+                scope to use.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    subgraph A["Subnet A: 192.168.1.0/24"]
+                    PC["Client"]
+                    end
+                    subgraph R["Router"]
+                    H["Relay agent<br />ip helper-address 10.0.0.5"]
+                    end
+                    subgraph B["Subnet B: 10.0.0.0/24"]
+                    S["DHCP server<br />10.0.0.5"]
+                    end
+                    PC -->|"DISCOVER (broadcast)"| H
+                    H -->|"Unicast to server"| S
+                    S -->|"OFFER (via relay)"| H
+                    H -->|"OFFER to client"| PC
+                </pre>
+                <p class="diagram-caption">Figure 6: A relay agent converts a local broadcast into a unicast and returns
+                    the response, so one server can serve many subnets.</p>
+            </div>
+
+            <pre><code>interface GigabitEthernet0/1
+                    description Gym VLAN gateway
+                    ip address 192.168.30.1 255.255.255.0
+                    ip helper-address 192.168.10.5</code></pre>
+
+            <div class="callout callout-warning">
+                <div class="callout-title">Where to Configure It</div>
+                <p>Place <code>ip helper-address</code> on the router interface that faces the <strong>clients</strong>,
+                    not the interface that faces the server. The server also needs a scope defined for each remote
+                    subnet.</p>
+            </div>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; The Wayne Manor Network Problem</div>
+                <p>Batgirl installed new training equipment in the Wayne Manor gym (VLAN 30). All devices are getting
+                    169.254.x.x addresses! The DHCP server is on VLAN 10 and works fine there.</p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>VLAN</th>
+                            <th>Subnet</th>
+                            <th>Purpose</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>VLAN 10</td>
+                            <td>192.168.10.0/24</td>
+                            <td>Main house (DHCP here)</td>
+                        </tr>
+                        <tr>
+                            <td>VLAN 30</td>
+                            <td>192.168.30.0/24</td>
+                            <td>Gym (problem devices)</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p>Review questions:</p>
+                <ol>
+                    <li>What does the 169.254.x.x address indicate?</li>
+                    <li>Why can&rsquo;t devices on VLAN 30 reach the DHCP server?</li>
+                    <li>What solution would fix this problem?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; The Wayne Manor Network Problem</div>
+                <ol>
+                    <li><strong>169.254.x.x is an APIPA address.</strong> DHCP failed, so each device assigned itself a
+                        link-local address.</li>
+                    <li><strong>DHCP broadcasts do not cross VLANs or subnets.</strong> The router will not forward the
+                        Discover to VLAN 10.</li>
+                    <li><strong>Configure a DHCP relay</strong> on the router interface for VLAN 30: <code>ip
+                            helper-address 192.168.10.5</code>, and make sure the server has a scope for
+                        192.168.30.0/24.</li>
+                </ol>
+            </div>
+
+            <h3 id="apipa">APIPA: Automatic Private IP Addressing</h3>
+
+            <p>When a client sends a Discover and receives no response, many operating systems fall back to <strong
+                    class="key-term">APIPA</strong>. The client picks an address in the <strong
+                    class="key-term">169.254.0.0/16</strong> range, checks that no one else is using it, and uses it.
+                This is a <strong class="key-term">link-local</strong> address: there is no default gateway and no DNS
+                server, so the device can only talk to other devices on the same local link that also self-assigned.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart TD
+                    A["Client sends DHCP DISCOVER"] --> B{"Reply received?"}
+                    B -->|"Yes"| C["Normal DHCP address<br />(DORA completes)"]
+                    B -->|"No"| D["Self-assign 169.254.x.x/16"]
+                    D --> E["Local link only:<br />no gateway, no DNS, no internet"]
+                </pre>
+                <p class="diagram-caption">Figure 7: APIPA fallback. The client keeps retrying DHCP in the background
+                    and switches to a real address if a server appears.</p>
+            </div>
+
+            <div class="callout callout-danger">
+                <div class="callout-title">Symptom Alert</div>
+                <p>If you see a <strong>169.254.x.x</strong> address on a client, DHCP is broken. Check whether the
+                    server is running, whether the scope has free addresses, whether the client is on the correct VLAN,
+                    and whether a relay agent is needed. An address of <strong>0.0.0.0</strong> means no address has
+                    been assigned at all.</p>
+            </div>
+
+            <h3 id="dhcp-troubleshooting">DHCP Troubleshooting</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Problem</th>
+                        <th>Typical cause</th>
+                        <th>What to check</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Client has 169.254.x.x</td>
+                        <td>No DHCP reply</td>
+                        <td>Server service running, network path, relay agent, VLAN membership</td>
+                    </tr>
+                    <tr>
+                        <td>Some clients fail, others work</td>
+                        <td>Scope exhausted</td>
+                        <td>Free addresses in the pool, lease duration too long, stale leases</td>
+                    </tr>
+                    <tr>
+                        <td>Clients on one subnet fail</td>
+                        <td>Missing relay</td>
+                        <td><code>ip helper-address</code> on that gateway, scope for that subnet</td>
+                    </tr>
+                    <tr>
+                        <td>No DHCP at all</td>
+                        <td>Firewall blocking UDP 67/68</td>
+                        <td>Firewall and ACL rules between client and server</td>
+                    </tr>
+                    <tr>
+                        <td>Clients get the wrong gateway or DNS</td>
+                        <td>Rogue DHCP server</td>
+                        <td>Unexpected server addresses in the lease, DHCP snooping on switches</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Task</th>
+                        <th>Windows</th>
+                        <th>Linux</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Release the lease</td>
+                        <td><code>ipconfig /release</code></td>
+                        <td><code>sudo dhclient -r</code></td>
+                    </tr>
+                    <tr>
+                        <td>Request a new lease</td>
+                        <td><code>ipconfig /renew</code></td>
+                        <td><code>sudo dhclient</code></td>
+                    </tr>
+                    <tr>
+                        <td>Show full configuration</td>
+                        <td><code>ipconfig /all</code></td>
+                        <td><code>ip addr show</code></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>A <strong class="key-term">rogue DHCP server</strong> is an unauthorized device, such as a home router
+                plugged into an office wall jack, that answers Discover messages with wrong gateways or DNS servers.
+                Because clients accept the first offer they receive, a rogue server can silently redirect traffic.
+                Module 9 covers how attackers use this and Module 10 covers DHCP snooping, the switch feature that
+                blocks it.</p>
+
+            <div class="section-divider" id="ipv6">
+                <h2>IPv6 Address Assignment</h2>
+            </div>
+
+            <h3 id="slaac">SLAAC: Stateless Address Autoconfiguration</h3>
+
+            <p>IPv6 hosts can configure themselves without a DHCP server. With <strong class="key-term">SLAAC</strong>
+                (Stateless Address Autoconfiguration), a router announces the network prefix and each host builds its
+                own address from that prefix and an interface identifier. It is called <em>stateless</em> because no
+                server keeps a record of which host has which address.</p>
+
+            <ol>
+                <li>The host first creates a <strong>link-local address</strong> (starting with <code>fe80::</code>) and
+                    checks that no one else is using it.</li>
+                <li>The host sends a <strong>Router Solicitation</strong> (RS) to the all-routers multicast address,
+                    asking for network information. Routers also send unsolicited Router Advertisements periodically.
+                </li>
+                <li>The router replies with a <strong>Router Advertisement</strong> (RA), an ICMPv6 message that
+                    contains the /64 prefix and the default gateway.</li>
+                <li>The host combines the prefix with a 64-bit interface identifier to form a full global address, then
+                    runs Duplicate Address Detection before using it.</li>
+            </ol>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    sequenceDiagram
+                    participant H as Host
+                    participant R as Router
+                    H->>R: Router Solicitation "Is there a router here?"
+                    R->>H: Router Advertisement (prefix 2001:db8::/64, default gateway)
+                    Note over H: Builds address = prefix + interface ID
+                    Note over H: 2001:db8::a1b2:c3ff:fe45:6789
+                </pre>
+                <p class="diagram-caption">Figure 8: SLAAC needs only a router. The advertised prefix must be a /64 for
+                    SLAAC to work.</p>
+            </div>
+
+            <h3 id="eui64">EUI-64 and Privacy Addresses</h3>
+
+            <p>One way to build the 64-bit interface identifier is <strong class="key-term">EUI-64</strong>, which
+                derives it from the 48-bit MAC address: insert <code>FF:FE</code> in the middle of the MAC, then flip
+                the seventh bit of the first byte (the universal/local bit).</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Step</th>
+                        <th>Result</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>MAC address</td>
+                        <td>a3:b2:c3:45:67:89</td>
+                    </tr>
+                    <tr>
+                        <td>Insert FF:FE in the middle</td>
+                        <td>a3:b2:c3:ff:fe:45:67:89</td>
+                    </tr>
+                    <tr>
+                        <td>Flip the 7th bit of the first byte (a3 &rarr; a1)</td>
+                        <td>a1:b2:c3:ff:fe:45:67:89</td>
+                    </tr>
+                    <tr>
+                        <td>Interface ID</td>
+                        <td>a1b2:c3ff:fe45:6789</td>
+                    </tr>
+                    <tr>
+                        <td>Full address with prefix 2001:db8::/64</td>
+                        <td>2001:db8::a1b2:c3ff:fe45:6789</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout callout-warning">
+                <div class="callout-title">Privacy Concern</div>
+                <p>EUI-64 addresses embed the device&rsquo;s MAC address, so the same identifier follows a device to
+                    every network it joins. Most modern operating systems therefore use randomly generated or temporary
+                    interface identifiers instead, rotating them over time. You still need to recognize EUI-64, because
+                    the Network+ exam and many real devices (such as routers) use it.</p>
+            </div>
+
+            <h3 id="dhcpv6">DHCPv6</h3>
+
+            <p>SLAAC provides an address and a gateway, but it does not provide DNS servers or other options in the
+                original design, and it gives administrators little control over who gets which address. <strong
+                    class="key-term">DHCPv6</strong> fills the gap. The Router Advertisement carries two flags that tell
+                the host which to use:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>M flag (Managed)</th>
+                        <th>O flag (Other)</th>
+                        <th>Result</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>0</td>
+                        <td>0</td>
+                        <td>SLAAC only (no DHCPv6)</td>
+                    </tr>
+                    <tr>
+                        <td>0</td>
+                        <td>1</td>
+                        <td><strong>Stateless DHCPv6</strong>: address from SLAAC, options (DNS, domain, NTP) from
+                            DHCPv6</td>
+                    </tr>
+                    <tr>
+                        <td>1</td>
+                        <td>0</td>
+                        <td><strong>Stateful DHCPv6</strong>: address from the DHCPv6 server, which tracks leases like
+                            DHCPv4</td>
+                    </tr>
+                    <tr>
+                        <td>1</td>
+                        <td>1</td>
+                        <td>Stateful DHCPv6 for the address plus options</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>DHCPv6 uses UDP port 547 for servers and 546 for clients, and clients find servers by multicast to
+                <code>ff02::1:2</code> instead of broadcasting, since IPv6 has no broadcast. A relay agent is still
+                needed to reach a server on another network.</p>
+
+            <div class="columns">
+                <div class="callout callout-info">
+                    <div class="callout-title">DHCPv4</div>
+                    <ul>
+                        <li>Uses broadcast</li>
+                        <li>Server assigns address, mask, gateway, DNS</li>
+                        <li>Always stateful</li>
+                    </ul>
+                </div>
+                <div class="callout callout-success">
+                    <div class="callout-title">IPv6</div>
+                    <ul>
+                        <li>Uses multicast (no broadcast)</li>
+                        <li>Router announces prefix and gateway (RA)</li>
+                        <li>SLAAC, stateless DHCPv6, or stateful DHCPv6</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="section-divider" id="dns">
+                <h2>DNS Resolution Services</h2>
+            </div>
+
+            <h3 id="dns-overview">DNS: The Internet&rsquo;s Phone Book</h3>
+
+            <p>People remember names; computers route using numbers. The <strong class="key-term">Domain Name System
+                    (DNS)</strong> translates names such as <code>www.google.com</code> into IP addresses and, in
+                reverse, addresses back into names. Without DNS, you would have to memorize the address of every site
+                you visit, and every time a site moved to a new address, every user would have to learn it.</p>
+
+            <p>DNS is a <strong class="key-term">hierarchical, distributed database</strong>. No single server knows
+                every name; responsibility is delegated down a tree, and each organization runs the servers for its own
+                zone. Queries normally use <strong class="key-term">UDP port 53</strong>, which is fast and fits in one
+                packet. Responses too large for UDP, and <strong class="key-term">zone transfers</strong> between
+                servers, use <strong class="key-term">TCP port 53</strong>.</p>
+
+            <h3 id="dns-hierarchy">The DNS Hierarchy</h3>
+
+            <p>Names are read from right to left, from the most general part to the most specific. A complete name,
+                ending in a dot that represents the root, is a <strong>fully qualified domain name (FQDN)</strong>.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart TD
+                    R["Root (.)"] --> COM[".com"]
+                    R --> ORG[".org"]
+                    R --> EDU[".edu"]
+                    COM --> G["google.com"]
+                    COM --> A["amazon.com"]
+                    EDU --> M["mit.edu"]
+                    ORG --> W["wikipedia.org"]
+                    G --> WWW["www.google.com."]
+                    G --> MAIL["mail.google.com."]
+                </pre>
+                <p class="diagram-caption">Figure 9: The DNS tree. Each level delegates authority for the level below
+                    it.</p>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Level</th>
+                        <th>Example</th>
+                        <th>Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Root</td>
+                        <td>.</td>
+                        <td>13 named root server identities (A through M), each operated by multiple organizations and
+                            replicated worldwide using anycast, so hundreds of physical servers answer for them.</td>
+                    </tr>
+                    <tr>
+                        <td>Top-level domain (TLD)</td>
+                        <td>.com, .org, .edu, .uk</td>
+                        <td>Servers that know which name servers handle each domain registered under the TLD.</td>
+                    </tr>
+                    <tr>
+                        <td>Domain (second-level)</td>
+                        <td>google.com</td>
+                        <td>Authoritative servers run by the domain owner or a hosting provider.</td>
+                    </tr>
+                    <tr>
+                        <td>Host</td>
+                        <td>www, mail</td>
+                        <td>Individual names inside the domain, defined by records in the zone.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>For <code>www.google.com.</code> the structure is Host (<code>www</code>) + Domain (<code>google</code>)
+                + TLD (<code>com</code>) + Root (the trailing dot).</p>
+
+            <h3 id="dns-resolution">How Name Resolution Works</h3>
+
+            <p>Your computer does not walk the hierarchy itself. It asks a <strong class="key-term">recursive
+                    resolver</strong>, usually provided by DHCP (option 6) and run by your ISP, your organization, or a
+                public service such as 8.8.8.8 or 1.1.1.1. The resolver does the work and, because it asks each server
+                in turn, this style of query is called iterative from the resolver&rsquo;s point of view.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    sequenceDiagram
+                    participant C as Client
+                    participant R as Resolver
+                    participant Root as Root server
+                    participant TLD as .com TLD server
+                    participant Auth as google.com server
+                    C->>R: 1. What is www.google.com?
+                    R->>Root: 2. www.google.com?
+                    Root->>R: Ask the .com servers
+                    R->>TLD: 3. www.google.com?
+                    TLD->>R: Ask the google.com servers
+                    R->>Auth: 4. www.google.com?
+                    Auth->>R: Answer: 142.250.80.100
+                    R->>C: 5. 142.250.80.100
+                </pre>
+                <p class="diagram-caption">Figure 10: A full lookup with an empty cache. The resolver follows referrals
+                    from the root to the TLD to the authoritative server, then returns the answer to the client.</p>
+            </div>
+
+            <p>Results are <strong class="key-term">cached</strong> for a period set by the record owner, called the
+                <strong class="key-term">TTL (Time To Live)</strong>. A resolver that already knows the answer replies
+                immediately, so most lookups never reach the root servers. Your operating system and browser keep their
+                own caches as well. The trade-off is that a changed record will not be seen everywhere until old cached
+                copies expire, which is why administrators lower the TTL before a planned server move.</p>
+
+            <h3 id="dns-records">DNS Record Types</h3>
+
+            <p>A zone is a collection of resource records. The record type determines what the data means. These are the
+                types you are expected to know:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Purpose</th>
+                        <th>Example</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>A</td>
+                        <td>Hostname to IPv4 address</td>
+                        <td><code>www.example.com. IN A 93.184.216.34</code></td>
+                    </tr>
+                    <tr>
+                        <td>AAAA</td>
+                        <td>Hostname to IPv6 address (four times the length of an IPv4 address)</td>
+                        <td><code>www.example.com. IN AAAA 2606:2800:220:1::248</code></td>
+                    </tr>
+                    <tr>
+                        <td>CNAME</td>
+                        <td>Alias that points to another <em>name</em> (not an IP address)</td>
+                        <td><code>mail.example.com. IN CNAME mailserver.example.com.</code></td>
+                    </tr>
+                    <tr>
+                        <td>MX</td>
+                        <td>Mail server for the domain (lower number = higher priority)</td>
+                        <td><code>example.com. MX 10 mail.example.com.</code></td>
+                    </tr>
+                    <tr>
+                        <td>PTR</td>
+                        <td>Reverse lookup: IP address to name</td>
+                        <td><code>34.216.184.93.in-addr.arpa. PTR www.example.com.</code></td>
+                    </tr>
+                    <tr>
+                        <td>NS</td>
+                        <td>Name servers authoritative for the zone</td>
+                        <td><code>example.com. NS ns1.example.com.</code></td>
+                    </tr>
+                    <tr>
+                        <td>SRV</td>
+                        <td>Location of a service (host and port)</td>
+                        <td><code>_sip._tcp.example.com. SRV 10 5 5060 sip.example.com.</code></td>
+                    </tr>
+                    <tr>
+                        <td>TXT</td>
+                        <td>Free-form text, used for email authentication (SPF, DKIM) and ownership verification</td>
+                        <td><code>example.com. TXT "v=spf1 include:_spf.google.com"</code></td>
+                    </tr>
+                    <tr>
+                        <td>SOA</td>
+                        <td>Start of authority: zone serial number, refresh timers, and primary server</td>
+                        <td>One per zone</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="columns">
+                <div class="callout callout-info">
+                    <div class="callout-title">CNAME Rule</div>
+                    <p>A CNAME cannot coexist with other record types for the same name. Use it for aliases such as
+                        pointing several names at one server, CDN redirects, and service migrations.</p>
+                </div>
+                <div class="callout callout-success">
+                    <div class="callout-title">PTR and Email</div>
+                    <p>Many mail servers require a valid PTR record for a sender&rsquo;s IP address before they will
+                        accept its mail, as an anti-spam check. Reverse lookups for IPv6 use <code>ip6.arpa</code>.</p>
+                </div>
+            </div>
+
+            <h3 id="dns-config">DNS Server Configuration</h3>
+
+            <div class="columns">
+                <div class="callout callout-info">
+                    <div class="callout-title">Zone Types</div>
+                    <ul>
+                        <li><strong>Primary:</strong> read-write copy, authoritative</li>
+                        <li><strong>Secondary:</strong> read-only copy synchronized from the primary</li>
+                        <li><strong>Forward lookup zone:</strong> names to addresses</li>
+                        <li><strong>Reverse lookup zone:</strong> addresses to names</li>
+                        <li><strong>Forwarder:</strong> passes queries it cannot answer to another server</li>
+                    </ul>
+                </div>
+                <div class="callout callout-success">
+                    <div class="callout-title">Internal vs. External DNS</div>
+                    <ul>
+                        <li><strong>Internal:</strong> resolves private hostnames and is not reachable from the internet
+                        </li>
+                        <li><strong>External:</strong> publishes public records (www, mail) through the registrar or
+                            hosting provider</li>
+                        <li><strong>Split DNS:</strong> gives different answers to internal and external queries, a
+                            security best practice that keeps internal names private</li>
+                    </ul>
+                </div>
+            </div>
+
+            <p>A secondary server stays current through a <strong class="key-term">zone transfer</strong>: AXFR copies
+                the full zone, and IXFR transfers only the changes since the last version. Both use TCP port 53.
+                Restrict zone transfers to your authorized secondary servers, because an open transfer hands an attacker
+                a complete list of your hosts.</p>
+
+            <div class="callout callout-info">
+                <div class="callout-title">Encrypted DNS</div>
+                <p>Traditional DNS queries are cleartext and can be read or altered by anyone on the path. <strong>DNS
+                        over HTTPS (DoH)</strong> and <strong>DNS over TLS (DoT, port 853)</strong> encrypt queries
+                    between a client and its resolver. They protect against snooping and tampering on the local network,
+                    although they do not by themselves make the answer correct.</p>
+            </div>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; The Suspicious Bank Website</div>
+                <p>Catwoman is accessing <code>gotham-bank.com</code>, but the site looks off and asks for extra
+                    information. She runs <code>nslookup</code>:</p>
+                <pre><code>Name: gotham-bank.com
+                        Address: 10.66.6.66</code></pre>
+                <p>The real bank&rsquo;s address should be 203.0.113.50. She suspects The Riddler.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>What type of attack is this?</li>
+                    <li>How could the Riddler have accomplished this?</li>
+                    <li>How can Catwoman fix and prevent this?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; The Suspicious Bank Website</div>
+                <ol>
+                    <li><strong>DNS cache poisoning (DNS spoofing):</strong> fake DNS data redirects the name to a
+                        malicious site.</li>
+                    <li>He could have poisoned her local DNS cache, compromised the router&rsquo;s DNS settings, or set
+                        up a rogue DNS server (for example by delivering its address through a rogue DHCP server).</li>
+                    <li><strong>Fix:</strong> flush the DNS cache, verify the DNS server settings, and compare against
+                        an external resolver with <code>nslookup gotham-bank.com 8.8.8.8</code>.
+                        <strong>Prevent:</strong> use secure DNS (DoH or DoT) and DNSSEC-validating resolvers, and
+                        always verify certificate warnings. Curiosity and caution: always verify suspicious websites.
+                    </li>
+                </ol>
+            </div>
+
+            <h3 id="dns-tools">DNS Troubleshooting Tools</h3>
+
+            <p><code>nslookup</code> is available on Windows, Linux, and macOS and is good for quick lookups.
+                <code>dig</code> (Domain Information Groper) is available on Linux and macOS and shows detailed output,
+                including the flags, TTL, and the server that answered.</p>
+
+            <div class="columns">
+                <div class="callout callout-info">
+                    <div class="callout-title">nslookup</div>
+                    <pre style="margin:0;font-size:0.88rem;">nslookup google.com
+                        nslookup -type=MX google.com
+                        nslookup google.com 8.8.8.8</pre>
+                    <p>Simple lookups, select a record type, or query a specific server.</p>
+                </div>
+                <div class="callout callout-success">
+                    <div class="callout-title">dig</div>
+                    <pre style="margin:0;font-size:0.88rem;">dig google.com
+                        dig google.com MX
+                        dig +short google.com
+                        dig +trace google.com</pre>
+                    <p><code>+trace</code> shows the full path from the root; <code>+short</code> prints only the
+                        answer.</p>
+                </div>
+            </div>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    A["1. Check local settings<br />ipconfig /all"] --> B["2. Query the local resolver<br />nslookup
+                    name"]
+                    B --> C["3. Query an external resolver<br />nslookup name 8.8.8.8"]
+                    C --> D["4. Compare the results"]
+                    D --> E{"Same answer?"}
+                    E -->|"Yes"| F["Problem is elsewhere<br />(routing, firewall, application)"]
+                    E -->|"No"| G["Local DNS problem:<br />cache, server, or poisoning"]
+                </pre>
+                <p class="diagram-caption">Figure 11: A simple DNS troubleshooting sequence. Flush the local cache with
+                    <code>ipconfig /flushdns</code> (Windows) or <code>resolvectl flush-caches</code> (Linux with
+                    systemd-resolved).</p>
+            </div>
+
+            <p>A useful rule of thumb: if you can reach a site by IP address but not by name, the problem is DNS, not
+                connectivity. If neither works, start with the layers below DNS (address, gateway, routing). Time
+                synchronization (NTP) is another service that many others quietly depend on, because certificates and
+                authentication fail when the clock is wrong; Module 7 covers it.</p>
+
+            <div class="section-divider">
+                <h2>Module Summary</h2>
+            </div>
+
+            <div class="module-summary" id="module-summary">
+                <h2>Module 6 Summary</h2>
+                <div class="columns">
+                    <div>
+                        <h3 style="margin-top:0;">Transport</h3>
+                        <ul>
+                            <li>TCP is reliable and connection-oriented; UDP is fast and connectionless.</li>
+                            <li>Ports identify services (0&ndash;65535). Well-known: 0&ndash;1023, registered:
+                                1024&ndash;49151, dynamic: 49152&ndash;65535.</li>
+                            <li>A socket is an IP address plus a port. Use <code>netstat</code> to view active
+                                connections.</li>
+                        </ul>
+                        <h3>DHCP</h3>
+                        <ul>
+                            <li>DORA: Discover, Offer, Request, Acknowledge (UDP 67 server, 68 client).</li>
+                            <li>A scope is the assignable range. A reservation binds an address to a MAC. An exclusion
+                                removes addresses from the pool.</li>
+                            <li>A relay agent (<code>ip helper-address</code>) forwards DHCP across subnets.</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 style="margin-top:0;">Fallback and IPv6</h3>
+                        <ul>
+                            <li>APIPA (169.254.0.0/16) is the link-local fallback when DHCP fails.</li>
+                            <li>SLAAC builds an address from the Router Advertisement prefix plus an interface ID
+                                (EUI-64 or random).</li>
+                            <li>DHCPv6 is stateful (assigns addresses) or stateless (options only).</li>
+                        </ul>
+                        <h3>DNS</h3>
+                        <ul>
+                            <li>Hierarchy: Root, TLD, Domain, Host. Results are cached for the TTL.</li>
+                            <li>Records: A, AAAA, CNAME, MX, PTR, NS, SRV, TXT.</li>
+                            <li>Troubleshoot with <code>nslookup</code> and <code>dig</code>. Compare local and external
+                                resolvers to detect poisoning.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="callout callout-warning">
+                <div class="callout-title">Next Steps</div>
+                <p>Module 7 builds on these foundations with application-layer services: TLS, NTP, web and file transfer
+                    protocols, email, VoIP, and high-availability design.</p>
+            </div>
+
+            <footer class="chapter-footer">
+                <p class="attribution"><strong>Attribution and changes.</strong> Based on <a
+                        href="https://brendanpshea.github.io/intro_network_notes/">Introduction to Networking: An Open
+                        Textbook</a> by <a href="https://brendanpshea.github.io/intro_network_notes/">Brendan Shea,
+                        PhD</a>, Rochester Community and Technical College, licensed under <a
+                        href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. This unofficial interim
+                    chapter was generated from the author&rsquo;s PDF lecture slides (text expanded, reorganized,
+                    diagrams redrawn, styling modified) and is not endorsed by the author. It is for non-commercial
+                    classroom use only and should be replaced by the author&rsquo;s official chapter once published.</p>
+                <nav class="chapter-nav">
+                    <a href="https://brendanpshea.github.io/intro_network_notes/HTML/network_05_routing/index.html">&larr;
+                        Previous: Module 5: Routing, Switching, and Network Infrastructure</a>
+                    <a href="../network_07_nw_app/index.html">Next: Module 7: Applications &amp; Services &rarr;</a>
+                </nav>
+            </footer>
+        </main>
+    </div>
+</body>
+
+</html>

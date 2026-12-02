@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Module 10: Authentication, Access &amp;amp; Hardening &mdash; AAA, MFA, SSO, Kerberos, PKI, RADIUS and TACACS+, RBAC, LDAP, hardening, switch security, ACLs, proxies. (Unofficial interim adaptation of Brendan Shea's CC BY-NC 4.0 open textbook.)">
+    <meta name="robots" content="noindex">
+    <title>Module 10: Authentication, Access &amp;amp; Hardening — Introduction to Networking (Interim Adaptation)
+    </title>
+    <link rel="stylesheet" href="../../assets/chapters.css">
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({
+            startOnLoad: true, theme: 'base', securityLevel: 'loose',
+            flowchart: {useMaxWidth: true, htmlLabels: true, curve: 'basis'},
+            sequence: {useMaxWidth: true, mirrorActors: false},
+            themeVariables: {
+                background: '#ffffff', primaryColor: '#e8f1fb', primaryBorderColor: '#004a88',
+                primaryTextColor: '#1f2a37', lineColor: '#004a88', secondaryColor: '#fff7e0',
+                tertiaryColor: '#f0fdf4', edgeLabelBackground: '#ffffff', nodeBorder: '#004a88',
+                clusterBkg: '#f4f7fb', titleColor: '#1f2a37'
+            }
+        });
+    </script>
+</head>
+
+<body>
+    <div class="interim-banner">
+        <div class="banner-inner">
+            <strong class="banner-label">Unofficial interim adaptation</strong>
+            This chapter was <strong>not written by the original author</strong>. It was generated from the
+            author&rsquo;s PDF lecture slides and written to match the style of Modules 1&ndash;5, for classroom use
+            until the author publishes the official chapter.
+            Original work: <a href="https://brendanpshea.github.io/intro_network_notes/">Introduction to Networking: An
+                Open Textbook</a> by
+            <a href="https://brendanpshea.github.io/intro_network_notes/">Brendan Shea, PhD</a>, Rochester Community and
+            Technical College, licensed under
+            <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. <strong>Changes made:</strong>
+            slide content expanded into prose, reorganized, and illustrated with newly drawn diagrams; styling modified.
+            Any errors are not the original author&rsquo;s. Please use the <a
+                href="https://brendanpshea.github.io/intro_network_notes/">author&rsquo;s site</a> for the official
+            version.
+        </div>
+    </div>
+    <div class="page-wrapper">
+
+        <aside class="sidebar">
+            <a href="../../index.html" class="back-link">&larr; All Modules</a>
+            <nav>
+                <a href="#introduction" class="toc-h2">Introduction</a>
+                <a href="#review-module-9" class="toc-h3">Review from Module 9</a>
+                <a href="#learning-outcomes" class="toc-h3">Learning Outcomes</a>
+                <a href="#authentication" class="toc-h2">Authentication</a>
+                <a href="#aaa" class="toc-h3">AAA: Your Digital ID Check</a>
+                <a href="#factors" class="toc-h3">Authentication Factors</a>
+                <a href="#passwords-not-enough" class="toc-h3">Why Passwords Alone Are Not Enough</a>
+                <a href="#phishing-resistant" class="toc-h3">Phishing-Resistant MFA</a>
+                <a href="#local-auth" class="toc-h3">Local Authentication</a>
+                <a href="#sso-kerberos" class="toc-h3">Single Sign-On and Kerberos</a>
+                <a href="#pki" class="toc-h3">Digital Certificates and PKI</a>
+                <a href="#key-management" class="toc-h3">Key Management</a>
+                <a href="#saml" class="toc-h3">Federated Identity and SAML</a>
+                <a href="#radius-tacacs" class="toc-h3">Remote Authentication: RADIUS and TACACS+</a>
+                <a href="#authorization" class="toc-h2">Authorization and Account Management</a>
+                <a href="#authn-to-authz" class="toc-h3">From Authentication to Authorization</a>
+                <a href="#access-models" class="toc-h3">Access Control Models</a>
+                <a href="#rbac" class="toc-h3">RBAC and Least Privilege</a>
+                <a href="#pam" class="toc-h3">Privileged Access Management (PAM)</a>
+                <a href="#ldap" class="toc-h3">LDAP: The Network&rsquo;s Phone Book</a>
+                <a href="#ldaps" class="toc-h3">LDAPS: Encrypting the Phone Book</a>
+                <a href="#hardening" class="toc-h2">Network Hardening</a>
+                <a href="#hardening-intro" class="toc-h3">What Does Hardening Mean?</a>
+                <a href="#layered-hardening" class="toc-h3">Defense in Depth in Practice</a>
+                <a href="#hardening-checklist" class="toc-h3">Device and Service Hardening Checklist</a>
+                <a href="#switch-security" class="toc-h2">Switch Security</a>
+                <a href="#nac-port-security" class="toc-h3">Network Access Control and Port Security</a>
+                <a href="#dot1x" class="toc-h3">IEEE 802.1X: The Velvet Rope</a>
+                <a href="#port-guards" class="toc-h3">Port Guards: Stopping Layer 2 Attacks</a>
+                <a href="#err-disable" class="toc-h3">Recovering from a Port Violation</a>
+                <a href="#span" class="toc-h3">Port Mirroring (SPAN): Watching Without Touching</a>
+                <a href="#rules" class="toc-h2">Network Security Rules</a>
+                <a href="#acls" class="toc-h3">Access Control Lists (ACLs)</a>
+                <a href="#acl-example" class="toc-h3">Example: Reading a Cisco ACL</a>
+                <a href="#proxies" class="toc-h3">Proxy Servers: The Helpful Middleman</a>
+                <a href="#content-filtering" class="toc-h3">Content Filtering</a>
+                <a href="#misconfigurations" class="toc-h3">Misconfigured Firewalls and ACLs</a>
+                <a href="#module-summary" class="toc-h2">Module Summary</a>
+            </nav>
+        </aside>
+
+        <main class="content">
+            <header class="chapter-header">
+                <span class="module-label">Module 10</span>
+                <h1>Authentication, Access &amp; Hardening</h1>
+                <p class="subtitle">Authentication methods, SSO and federation, RADIUS and TACACS+, access control
+                    models, directory services, device and switch hardening, and ACLs.</p>
+            </header>
+
+            <h2 id="introduction">Introduction</h2>
+
+            <p>Module 9 described the threats. This module covers the tools for fighting back: controlling <em>who</em>
+                gets in, controlling <em>what</em> they can do once inside, and <em>locking down</em> the devices and
+                traffic paths that an attacker would use. These controls fall into three groups that build on each
+                other: identity (authentication, authorization, and directory services), hardening of devices, and rules
+                that enforce policy on the network itself (switch security features and access control lists).</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    ID["Identity<br />AAA, MFA, SSO, RBAC, LDAP"] --> HD["Hardening<br />defaults, services, patches"]
+                    HD --> SW["Switch security<br />802.1X, port security, snooping"]
+                    SW --> RU["Network rules<br />ACLs, proxies, content filters"]
+                </pre>
+                <p class="diagram-caption">Figure 1: Module 10 moves from who you are, to how devices are locked down,
+                    to how the network enforces policy.</p>
+            </div>
+
+            <h3 id="review-module-9">Review from Module 9</h3>
+
+            <div class="review-section">
+                <p>Module 9 explained the CIA triad and defense in depth, and surveyed malware, denial-of-service,
+                    spoofing, rogue devices, and social engineering. Each of those attacks succeeds when identity,
+                    permissions, or device configuration is weak. This module addresses those weaknesses directly.</p>
+            </div>
+
+            <h3 id="learning-outcomes">Learning Outcomes</h3>
+
+            <div class="learning-outcomes">
+                <p>After completing this module, you will be able to:</p>
+                <ul>
+                    <li>Define AAA and explain why authentication, authorization, and accounting all matter.</li>
+                    <li>Compare authentication factors and methods: passwords, MFA, tokens, certificates, and
+                        biometrics, and rank MFA by phishing resistance.</li>
+                    <li>Explain Single Sign-On, Kerberos tickets, and federated identity with SAML.</li>
+                    <li>Describe digital certificates, PKI, the chain of trust, and the key lifecycle.</li>
+                    <li>Compare RADIUS and TACACS+ and decide when each is appropriate.</li>
+                    <li>Apply access control models (DAC, MAC, RBAC), least privilege, and privileged access management.
+                    </li>
+                    <li>Describe LDAP directory services and explain why LDAPS matters.</li>
+                    <li>Apply network hardening practices: change defaults, disable unused services, patch, and use
+                        encrypted management protocols.</li>
+                    <li>Configure and explain switch security controls: port security, 802.1X, DHCP snooping, Dynamic
+                        ARP Inspection, and BPDU Guard.</li>
+                    <li>Read and troubleshoot ACLs, and explain proxies and content filtering.</li>
+                </ul>
+            </div>
+
+            <div class="section-divider" id="authentication">
+                <h2>Authentication</h2>
+            </div>
+
+            <h3 id="aaa">AAA: Your Digital ID Check</h3>
+
+            <p><strong class="key-term">AAA</strong> stands for <strong class="key-term">Authentication</strong>,
+                <strong class="key-term">Authorization</strong>, and <strong class="key-term">Accounting</strong>. These
+                three steps happen every time someone uses a secured system, even when you do not notice them.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Step</th>
+                        <th>Question</th>
+                        <th>Analogy at a concert</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Authentication</strong></td>
+                        <td>Who are you? Prove your identity.</td>
+                        <td>The bouncer checks your ID</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Authorization</strong></td>
+                        <td>What are you allowed to do?</td>
+                        <td>Your wristband color decides which areas you can enter</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Accounting</strong></td>
+                        <td>What did you do?</td>
+                        <td>The entrance log records when you came and went</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    U["User claims an identity"] --> A1["1. Authenticate<br />prove it"] --> A2["2. Authorize<br />apply
+                    permissions"] --> R["Resource"]
+                    R --> A3["3. Account<br />log the action"]
+                </pre>
+                <p class="diagram-caption">Figure 2: The full login flow: claim, prove, permit, and record.</p>
+            </div>
+
+            <p>Your bank app shows the pattern. You enter a username and password (authentication). The app shows your
+                accounts and not someone else&rsquo;s (authorization). Each login attempt and transaction is logged for
+                fraud review (accounting).</p>
+
+            <div class="callout callout-info">
+                <div class="callout-title">Zero Trust</div>
+                <p>The <strong>zero-trust</strong> principle says not to trust a user or device just because it is
+                    already on the network. Every request goes through the full AAA check. Module 11 returns to this
+                    idea.</p>
+            </div>
+
+            <h3 id="factors">Authentication Factors</h3>
+
+            <p>You rely on authentication every day: a fingerprint to unlock your phone, a password for email, a texted
+                code from your bank, a badge for the office, and a government ID at a bar. Every method falls into one
+                of three categories, or <strong>factors</strong>. Using two or more factors from <em>different</em>
+                categories is <strong>multi-factor authentication (MFA)</strong>.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Factor</th>
+                        <th>Examples</th>
+                        <th>Strengths and weaknesses</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Something you know</strong></td>
+                        <td>Password, PIN, security question</td>
+                        <td>Cheap to deploy; also the easiest to steal, guess, or phish</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Something you have</strong></td>
+                        <td>Authenticator app, hardware security key, smart card, phone</td>
+                        <td>Harder to steal remotely, since the attacker needs the device</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Something you are</strong></td>
+                        <td>Fingerprint, face, iris, voice</td>
+                        <td>Hard to fake and convenient, but needs hardware, raises privacy concerns, and cannot be
+                            changed if compromised</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>Other factors sometimes appear: <em>somewhere you are</em> (location) and <em>something you do</em>
+                (typing pattern). Two passwords are <strong>not</strong> MFA, because both are the same factor
+                (&ldquo;know&rdquo;). In the fairy-tale example, Hansel logs into the workshop with his password (know)
+                and a code from an authenticator app on his phone (have). A witch who steals his password still cannot
+                log in.</p>
+
+            <h3 id="passwords-not-enough">Why Passwords Alone Are Not Enough</h3>
+
+            <ul>
+                <li><strong>Phishing:</strong> you type your real password into a convincing fake page.</li>
+                <li><strong>Data breach:</strong> a site you used was hacked, and attackers try the same password on
+                    your bank and email.</li>
+                <li><strong>Credential stuffing:</strong> automated tools try millions of stolen username/password pairs
+                    against popular sites every day.</li>
+            </ul>
+
+            <p>MFA is a second lock: a thief who copies your key still faces the keypad. The more important the account,
+                the stronger the second factor should be. Admin accounts, banking, and email deserve the best.</p>
+
+            <h3 id="phishing-resistant">Phishing-Resistant MFA</h3>
+
+            <p>Not all second factors protect equally. A skilled attacker running a fake login page in real time can
+                relay some codes to the real site before they expire.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Method</th>
+                        <th>How it works</th>
+                        <th>Strength</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>SMS text code</strong></td>
+                        <td>A code is sent by text message</td>
+                        <td>Better than a password alone, but codes can be relayed and phone numbers can be hijacked
+                            (SIM swapping)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Authenticator app (TOTP)</strong></td>
+                        <td>Time-based one-time code, new every 30 seconds</td>
+                        <td>Good for most users; a fast attacker can still relay the code</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Push approval</strong></td>
+                        <td>Approve a prompt on your phone</td>
+                        <td>Convenient; vulnerable to &ldquo;MFA fatigue&rdquo; (repeated prompts until you tap
+                            Approve). Number matching helps.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Hardware key or passkey (FIDO2/WebAuthn)</strong></td>
+                        <td>A cryptographic key that signs a challenge tied to the site&rsquo;s real domain name</td>
+                        <td><strong>Strongest.</strong> A fake site cannot obtain a valid response, so it is
+                            phishing-resistant</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout callout-success">
+                <div class="callout-title">Practical Guidance</div>
+                <p>For everyday personal accounts, use an authenticator app. For administrator accounts and sensitive
+                    systems, deploy hardware keys or passkeys. The extra friction is worth it.</p>
+            </div>
+
+            <h3 id="local-auth">Local Authentication</h3>
+
+            <p><strong>Local authentication</strong> means each device stores and checks its own accounts, with no
+                central server. It is useful for emergency &ldquo;break-glass&rdquo; access when central identity
+                servers are unreachable, for small isolated labs, and for initial setup before a central system exists.
+            </p>
+
+            <p>It does not scale: passwords drift out of sync, departing staff must be removed from every device by hand
+                (and one is always missed), and audit logs are scattered across dozens of devices. <strong>Design
+                    rule:</strong> keep one documented emergency account per critical device, test it quarterly, and use
+                centralized authentication for all normal logins.</p>
+
+            <h3 id="sso-kerberos">Single Sign-On and Kerberos</h3>
+
+            <p><strong class="key-term">Single Sign-On (SSO)</strong> means you authenticate once and then reach many
+                services without entering credentials again, like a theme-park wristband that works at every ride.
+                Without SSO, a person has four passwords and four places a stolen credential does damage. With SSO,
+                there is one strong credential to protect and one place to revoke access when someone leaves.</p>
+
+            <p><strong class="key-term">Kerberos</strong> is the protocol behind SSO in most Windows (Active Directory)
+                environments. Instead of sending your password to each service, you get a temporary ticket from a
+                trusted authority and present the ticket. Three parties are involved: the <strong>user</strong>, the
+                <strong>KDC (Key Distribution Center)</strong>, and the <strong>service</strong> (file server, printer,
+                application).</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    sequenceDiagram
+                    participant U as User
+                    participant K as KDC (ticket office)
+                    participant S as Service (file server)
+                    U->>K: 1. Log in (prove identity)
+                    K->>U: 2. Ticket Granting Ticket (TGT)
+                    U->>K: 3. Present TGT, request ticket for the file server
+                    K->>U: 4. Service ticket
+                    U->>S: 5. Present service ticket
+                    S->>U: 6. Access granted
+                </pre>
+                <p class="diagram-caption">Figure 3: Kerberos. The password never travels to the file server; only a
+                    short-lived ticket does. Kerberos uses port 88 and needs synchronized clocks (typically within five
+                    minutes), one reason NTP matters.</p>
+            </div>
+
+            <p>Modern web and cloud applications commonly use OpenID Connect and OAuth 2.0 for the same SSO purpose,
+                with SAML (below) common in enterprise and education.</p>
+
+            <h3 id="pki">Digital Certificates and PKI</h3>
+
+            <p>A <strong class="key-term">digital certificate</strong> is an electronic passport: it contains identity
+                information (a name or domain) and a public key, and a trusted <strong class="key-term">Certificate
+                    Authority (CA)</strong> that verified the identity has signed it. Others trust the certificate
+                because they trust the issuer. <strong class="key-term">PKI (Public Key Infrastructure)</strong> is the
+                complete system of CAs, certificates, and trust rules. A <strong>Root CA</strong> is the ultimate
+                authority, <strong>intermediate CAs</strong> issue certificates below it, and your device ships with a
+                built-in list of trusted roots (the chain of trust from Module 7).</p>
+
+            <p>You meet certificates constantly: the padlock in your browser (HTTPS), VPN connections, secure Wi-Fi with
+                802.1X and EAP-TLS, code signing, and email signing. If a site&rsquo;s certificate is expired, unsigned,
+                or does not match the domain, the browser warns you. That warning means the chain of trust is broken, so
+                do not proceed.</p>
+
+            <h3 id="key-management">Key Management</h3>
+
+            <p>Encryption is only as strong as the protection of the keys. Locking the door and leaving the key under
+                the mat defeats the purpose.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    G["Generate<br />strong randomness"] --> S["Store<br />vault or hardware module, never in code"] -->
+                    R["Rotate<br />on a schedule or after compromise"] --> D["Revoke and destroy<br />retire old keys"]
+                </pre>
+                <p class="diagram-caption">Figure 4: The key lifecycle.</p>
+            </div>
+
+            <ul>
+                <li><strong>Common failures:</strong> keys or passwords hard-coded in source code (attackers scan public
+                    code repositories for them automatically), one private key reused across many servers, and
+                    long-lived keys that are never rotated.</li>
+                <li><strong>Revocation:</strong> a compromised certificate is placed on a <strong>CRL</strong>
+                    (Certificate Revocation List) or checked with <strong>OCSP</strong> (Online Certificate Status
+                    Protocol) so that clients stop trusting it.</li>
+            </ul>
+
+            <h3 id="saml">Federated Identity and SAML</h3>
+
+            <p><strong class="key-term">Federated identity</strong> lets one organization trust another
+                organization&rsquo;s authentication. You sign in with your home organization&rsquo;s credentials and get
+                access to a partner&rsquo;s service without a second account. Examples are &ldquo;Log in with
+                Google&rdquo; or &ldquo;Sign in with your university account.&rdquo; <strong class="key-term">SAML
+                    (Security Assertion Markup Language)</strong> is the standard that carries the login information.
+            </p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    sequenceDiagram
+                    participant U as User
+                    participant SP as Service Provider (external tool)
+                    participant IdP as Identity Provider (home organization)
+                    U->>SP: 1. Request access
+                    SP->>U: 2. Redirect to the Identity Provider
+                    U->>IdP: 3. Log in (with MFA)
+                    IdP->>U: 4. Signed SAML assertion
+                    U->>SP: 5. Present the assertion
+                    SP->>U: 6. Access granted
+                </pre>
+                <p class="diagram-caption">Figure 5: SAML. The Identity Provider knows who you are; the Service Provider
+                    trusts its signed statement and never sees your password.</p>
+            </div>
+
+            <p>Federation means one account to manage and one place to deprovision when someone leaves.</p>
+
+            <h3 id="radius-tacacs">Remote Authentication: RADIUS and TACACS+</h3>
+
+            <p>When many users or administrators log in from different places, authentication should happen on a central
+                server rather than device by device. Two protocols provide this.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>RADIUS</th>
+                        <th>TACACS+</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Full name</td>
+                        <td>Remote Authentication Dial-In User Service</td>
+                        <td>Terminal Access Controller Access-Control System Plus</td>
+                    </tr>
+                    <tr>
+                        <td>Typical use</td>
+                        <td><strong>Network access:</strong> Wi-Fi (802.1X), VPN, wired port authentication</td>
+                        <td><strong>Device administration:</strong> logins to routers, switches, and firewalls</td>
+                    </tr>
+                    <tr>
+                        <td>AAA structure</td>
+                        <td>Combines authentication and authorization in a single response</td>
+                        <td>Fully <strong>separates</strong> authentication, authorization, and accounting</td>
+                    </tr>
+                    <tr>
+                        <td>Transport</td>
+                        <td>UDP (ports 1812 for authentication, 1813 for accounting)</td>
+                        <td><strong>TCP</strong> port 49</td>
+                    </tr>
+                    <tr>
+                        <td>Encryption</td>
+                        <td>Encrypts only the password in the packet</td>
+                        <td>Encrypts the <strong>entire payload</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Command control</td>
+                        <td>Not designed for per-command control</td>
+                        <td>Can authorize individual commands per user</td>
+                    </tr>
+                    <tr>
+                        <td>Standard</td>
+                        <td>Open standard</td>
+                        <td>Originally Cisco; widely supported</td>
+                    </tr>
+                    <tr>
+                        <td>Analogy</td>
+                        <td>A fast ID check at the building entrance</td>
+                        <td>A detailed background check with a full activity log</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; Cinderella&rsquo;s Co-Working Login Chaos</div>
+                <p>Cinderella manages a small startup from a co-working space. Her team uses three separate cloud tools:
+                    a CRM, a source-code repository, and an invoicing app, each with its own login. A contractor&rsquo;s
+                    last day is Friday at 5 p.m., and Cinderella manually removes their account from the CRM. On Monday
+                    morning, finance discovers unauthorized invoice edits and a new vendor payout rule that nobody
+                    approved. The contractor&rsquo;s account was removed from the CRM but remained active in the
+                    invoicing app. Login records show access from a home IP address at 11:42 p.m. Sunday.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>Which identity management flaw caused this?</li>
+                    <li>What single architectural change would have prevented the Sunday-night access?</li>
+                    <li>What logs would you need to determine the full scope of the damage?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; Cinderella&rsquo;s Co-Working Login Chaos</div>
+                <ol>
+                    <li><strong>Root cause:</strong> separate identity stores and manual offboarding. A step was missed
+                        in one system. This is the problem that centralized identity (SSO) solves.</li>
+                    <li><strong>Fix:</strong> centralized identity with automated deprovisioning. Removing the
+                        contractor from the identity provider revokes access to all three tools at once. MFA would also
+                        have made the Sunday-night login much harder even with a valid password.</li>
+                    <li><strong>Containment and scope:</strong> revoke active sessions, freeze invoice workflow changes,
+                        and revert unauthorized records. Correlate login timestamps, session IDs, source IPs, and change
+                        records across all three tools.</li>
+                    <li><strong>Principle:</strong> identity controls are only as strong as your offboarding process. If
+                        offboarding is manual, it will eventually be incomplete, so automate it.</li>
+                </ol>
+            </div>
+
+            <div class="section-divider" id="authorization">
+                <h2>Authorization and Account Management</h2>
+            </div>
+
+            <h3 id="authn-to-authz">From Authentication to Authorization</h3>
+
+            <p>Authentication answers &ldquo;Who are you?&rdquo; Authorization answers the next question: &ldquo;Now
+                that we know who you are, what may you do?&rdquo; A doctor and a janitor both badge in at a hospital
+                entrance; both are authenticated. Only the doctor can open patient records, and that difference is
+                authorization.</p>
+
+            <div class="callout callout-warning">
+                <div class="callout-title">The Most Common Access Mistake</div>
+                <p>Most insider incidents are not sophisticated attacks. They are <strong>permission mistakes</strong>:
+                    someone had access they should never have had, and it was eventually abused or stolen by an
+                    outsider. Getting authorization right matters as much as getting authentication right.</p>
+            </div>
+
+            <h3 id="access-models">Access Control Models</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Model</th>
+                        <th>Who decides access?</th>
+                        <th>Example</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>DAC</strong> (Discretionary)</td>
+                        <td>The <em>owner</em> of the resource sets who can access it</td>
+                        <td>A user shares a folder with a colleague (typical file-system permissions)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>MAC</strong> (Mandatory)</td>
+                        <td>The <em>system</em> enforces rules based on classification labels and clearances; users
+                            cannot override them</td>
+                        <td>Government classification: Secret, Top Secret</td>
+                    </tr>
+                    <tr>
+                        <td><strong>RBAC</strong> (Role-Based)</td>
+                        <td>Permissions attach to <em>roles</em>; users are assigned to roles</td>
+                        <td>Helpdesk, Network Admin, Security Analyst</td>
+                    </tr>
+                    <tr>
+                        <td><strong>ABAC</strong> (Attribute-Based)</td>
+                        <td>Policy evaluates attributes of the user, resource, and context</td>
+                        <td>&ldquo;Doctors may view records of their own patients during their shift, on a managed
+                            device&rdquo;</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Rule-based</strong></td>
+                        <td>Fixed rules apply to everyone, such as time or location restrictions</td>
+                        <td>A firewall ACL; logins allowed only 8 a.m.&ndash;6 p.m.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3 id="rbac">RBAC and Least Privilege</h3>
+
+            <p><strong class="key-term">RBAC (Role-Based Access Control)</strong> is the most common model in
+                organizations. Instead of assigning permissions to each person, you define <em>roles</em> and grant
+                permissions to roles:</p>
+
+            <ol>
+                <li>Define job roles (Helpdesk, Network Admin, Security Analyst, Intern).</li>
+                <li>Map the minimum permissions each role actually needs.</li>
+                <li>Assign users to roles, not to individual permissions.</li>
+                <li>When someone changes jobs, change their role instead of editing dozens of permissions.</li>
+            </ol>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Role</th>
+                        <th>Permissions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Helpdesk</td>
+                        <td>Reset passwords, create support tickets</td>
+                    </tr>
+                    <tr>
+                        <td>Network Admin</td>
+                        <td>Configure switches and routers</td>
+                    </tr>
+                    <tr>
+                        <td>Security Analyst</td>
+                        <td>Read logs only; no configuration rights</td>
+                    </tr>
+                    <tr>
+                        <td>Intern</td>
+                        <td>Read-only access to training materials</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p><strong class="key-term">Least privilege</strong> means giving each user the minimum access needed to do
+                their job and nothing more. Excess permissions are a silent risk waiting to be exploited. A related
+                principle, <strong class="key-term">separation of duties</strong>, splits sensitive tasks between people
+                so that no one person can complete a risky action alone (for example, one person requests a payment and
+                another approves it).</p>
+
+            <h3 id="pam">Privileged Access Management (PAM)</h3>
+
+            <p>Administrator accounts can change configurations, read everything, and cause the most damage if
+                compromised. <strong>PAM</strong> adds extra controls specifically for them:</p>
+
+            <ul>
+                <li><strong>Credential vaulting:</strong> store administrator passwords in an encrypted vault, not in
+                    spreadsheets or on sticky notes.</li>
+                <li><strong>Just-in-time (JIT) elevation:</strong> grant administrator rights for a specific approved
+                    task and remove them automatically.</li>
+                <li><strong>Approval workflows:</strong> high-risk actions require a supervisor&rsquo;s approval first.
+                </li>
+                <li><strong>Session recording:</strong> record privileged sessions for investigation and compliance.
+                </li>
+            </ul>
+
+            <div class="callout callout-success">
+                <div class="callout-title">Quick Wins Without a PAM Tool</div>
+                <p>Give every administrator their own <strong>named</strong> account (no shared admin accounts). Never
+                    use an administrator account for email or web browsing. Send all privileged actions to a central,
+                    tamper-resistant syslog server (Module 8). &ldquo;Good&rdquo; looks like administrator rights that
+                    are temporary, approved, recorded, and automatically expired.</p>
+            </div>
+
+            <h3 id="ldap">LDAP: The Network&rsquo;s Phone Book</h3>
+
+            <p><strong class="key-term">LDAP (Lightweight Directory Access Protocol)</strong> is the standard protocol
+                for looking up users, group memberships, and attributes in a central directory such as Microsoft Active
+                Directory. When an application needs to know whether Alice is in the Engineering group, it asks the
+                directory using LDAP. The directory is the single authoritative source of who exists and what groups
+                they belong to, so if group memberships are wrong, authorization is wrong in every application that
+                reads them.</p>
+
+            <p>Every directory entry has a unique address, its <strong>Distinguished Name (DN)</strong>:</p>
+
+            <pre><code>cn=alice,ou=engineering,dc=example,dc=edu</code></pre>
+
+            <p>Read right to left: the domain is <code>example.edu</code> (<strong>dc</strong>, domain component), the
+                organizational unit is <code>engineering</code> (<strong>ou</strong>), and the common name of the user
+                is <code>alice</code> (<strong>cn</strong>).</p>
+
+            <h3 id="ldaps">LDAPS: Encrypting the Phone Book</h3>
+
+            <p>Plain LDAP (<strong class="key-term">port 389</strong>) sends queries and credentials in cleartext, so
+                anyone who can capture the traffic can read usernames, passwords, and group data. <strong
+                    class="key-term">LDAPS</strong> (<strong class="key-term">port 636</strong>) wraps LDAP in TLS, the
+                same technology as HTTPS. <strong class="key-term">StartTLS</strong> is an alternative: the connection
+                starts as plain LDAP on port 389 and upgrades to encryption before any credentials are sent.</p>
+
+            <ul>
+                <li><strong>Disable anonymous binds</strong> so that unauthenticated users cannot browse the directory.
+                </li>
+                <li><strong>Require TLS 1.2 or higher.</strong></li>
+                <li><strong>Use a read-only service account</strong> with minimal permissions for applications that
+                    query LDAP.</li>
+                <li><strong>Log failed bind attempts,</strong> since repeated failures may indicate a brute-force
+                    attack.</li>
+            </ul>
+
+            <pre><code>$ ldapsearch -H ldaps://ad.example.com:636 \
+                    -D "cn=admin,dc=example,dc=com" -W
+                    Enter LDAP Password:
+                    # extended LDIF
+                    # LDAPv3
+                    # LDAP successful bind ...</code></pre>
+
+            <p>If the connection fails, check in order: is the server&rsquo;s TLS certificate valid and trusted by this
+                client; is port 636 open through the firewall; and is the directory server configured to accept LDAPS?
+            </p>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; Little Red&rsquo;s Hospital Access Mix-Up</div>
+                <p>Little Red works at a hospital help desk. In her first week she notices that interns starting their
+                    rotation can open both the help desk ticketing tools and the confidential payroll and HR records.
+                    She finds one broad LDAP group, <code>staff_all</code>, that grants access to everything. Also: two
+                    temporary interns were provisioned from the full-time employee template, a shared account named
+                    &ldquo;HRAdmin&rdquo; was used during weekend shifts (no one knows who used it or when), and there
+                    is no audit trail for payroll exports over the last six months.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>Which principles failed: least privilege, separation of duties, or both?</li>
+                    <li>How should the LDAP group structure be redesigned?</li>
+                    <li>What PAM controls should be added for payroll and HR administration?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; Little Red&rsquo;s Hospital Access Mix-Up</div>
+                <ol>
+                    <li><strong>Both failed.</strong> Interns had access far beyond their role (least privilege). The
+                        same account could perform help desk and payroll functions (separation of duties). The shared
+                        HRAdmin account makes individual accountability impossible.</li>
+                    <li><strong>Redesign:</strong> replace <code>staff_all</code> with purpose-specific groups such as
+                        <code>intern_readonly</code>, <code>helpdesk</code>, <code>hr_analyst</code>, and
+                        <code>payroll_admin</code>, each with only the minimum permissions.</li>
+                    <li><strong>PAM:</strong> eliminate the shared account and require named accounts. Add JIT elevation
+                        with manager approval for payroll exports and record privileged HR sessions.</li>
+                    <li><strong>Governance:</strong> run quarterly access reviews where managers certify who still needs
+                        each sensitive permission.</li>
+                </ol>
+            </div>
+
+            <div class="section-divider" id="hardening">
+                <h2>Network Hardening</h2>
+            </div>
+
+            <h3 id="hardening-intro">What Does Hardening Mean?</h3>
+
+            <p><strong class="key-term">Hardening</strong> means configuring a device or system to remove unnecessary
+                features, close unused access points, and replace insecure defaults that attackers already know about. A
+                new home router illustrates the problem: it ships with <code>admin/admin</code>, remote management
+                enabled from the internet, and firmware with publicly documented vulnerabilities. Attackers run
+                automated internet-wide scans for these defaults. Hardening takes minutes: change the password, disable
+                internet-facing management, update the firmware. The router goes from &ldquo;default target&rdquo; to
+                &ldquo;not worth the effort.&rdquo;</p>
+
+            <div class="callout callout-info">
+                <div class="callout-title">Rule of Thumb</div>
+                <p>If a feature or service is not actively being used, disable it. Every unused service is an open door
+                    you may have forgotten.</p>
+            </div>
+
+            <h3 id="layered-hardening">Defense in Depth in Practice</h3>
+
+            <p>Defense in depth does not require expensive tools. A small office can layer simple, affordable controls:
+            </p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Layer</th>
+                        <th>Concrete control</th>
+                        <th>What it prevents</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Identity</td>
+                        <td>MFA for all remote logins</td>
+                        <td>Stolen passwords used remotely</td>
+                    </tr>
+                    <tr>
+                        <td>Network</td>
+                        <td>VLANs separating guest from staff</td>
+                        <td>Guest devices reaching internal file servers</td>
+                    </tr>
+                    <tr>
+                        <td>Host</td>
+                        <td>Automatic patching and a local firewall</td>
+                        <td>Known exploits and exposed local services</td>
+                    </tr>
+                    <tr>
+                        <td>Physical</td>
+                        <td>Locked server closet; unused ports disabled</td>
+                        <td>Someone plugging in a rogue device</td>
+                    </tr>
+                    <tr>
+                        <td>Monitoring</td>
+                        <td>Central syslog and email alerts</td>
+                        <td>Attacks that slip through other layers</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart TB
+                    P["Perimeter: firewall, ACLs"] --> N["Network: VLANs, NAC"] --> H["Host: patching, MFA"] -->
+                    D["Data: encryption, backups"]
+                </pre>
+                <p class="diagram-caption">Figure 6: Layers of defense. An attacker who bypasses the firewall still
+                    faces segmentation, host hardening, and encryption around the data.</p>
+            </div>
+
+            <p>A common beginner mistake is to trust only the firewall and neglect identity controls, patching, and
+                monitoring.</p>
+
+            <h3 id="hardening-checklist">Device and Service Hardening Checklist</h3>
+
+            <div class="columns">
+                <div class="callout callout-info">
+                    <div class="callout-title">Device hardening</div>
+                    <ol>
+                        <li>Change all default credentials on first login.</li>
+                        <li>Disable interfaces, ports, and management services not in use.</li>
+                        <li>Restrict management access to specific trusted administrator addresses.</li>
+                        <li>Apply firmware and security patches on a regular, documented schedule.</li>
+                        <li>Use encrypted management protocols only.</li>
+                    </ol>
+                </div>
+                <div class="callout callout-success">
+                    <div class="callout-title">Service hardening</div>
+                    <p>Remove or disable any service not actively needed, and replace insecure protocols:</p>
+                    <ul>
+                        <li>Telnet &rarr; <strong>SSH</strong></li>
+                        <li>FTP &rarr; <strong>SFTP</strong></li>
+                        <li>HTTP &rarr; <strong>HTTPS</strong></li>
+                        <li>SNMPv1/v2c &rarr; <strong>SNMPv3</strong></li>
+                    </ul>
+                    <p>Enable host-based firewalls and send logs to a central server.</p>
+                </div>
+            </div>
+
+            <pre><code>! Cisco IOS: basic management hardening
+                    no ip http server
+                    ip ssh version 2
+                    line vty 0 4
+                    transport input ssh
+                    access-class MGMT-ONLY in
+                    exec-timeout 10 0
+                    service password-encryption</code></pre>
+
+            <div class="section-divider" id="switch-security">
+                <h2>Switch Security</h2>
+            </div>
+
+            <h3 id="nac-port-security">Network Access Control and Port Security</h3>
+
+            <p><strong class="key-term">Network Access Control (NAC)</strong> means the network itself verifies that a
+                device is permitted before granting full access, like an airport security checkpoint that you must clear
+                before walking to the gate. A typical NAC design authenticates the user or device, assigns it to the
+                correct VLAN based on identity, and keeps monitoring.</p>
+
+            <p><strong class="key-term">Port security</strong> is a simpler, switch-level form of control. It limits
+                which MAC addresses may use a port. It stops someone from plugging an unauthorized device into a wall
+                jack or adding a mini-switch to multiply their access. Set a maximum of one or two MAC addresses on
+                access ports. With <em>sticky learning</em>, the switch remembers the first device it sees. A violation
+                triggers one of three actions:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Violation mode</th>
+                        <th>Behavior</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>protect</strong></td>
+                        <td>Drops the offending traffic silently</td>
+                    </tr>
+                    <tr>
+                        <td><strong>restrict</strong></td>
+                        <td>Drops the traffic and logs a message</td>
+                    </tr>
+                    <tr>
+                        <td><strong>shutdown</strong> (default)</td>
+                        <td>Disables the port (err-disabled state) until an administrator recovers it</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <pre><code>interface GigabitEthernet1/0/2
+                    switchport mode access
+                    switchport port-security
+                    switchport port-security maximum 1
+                    switchport port-security mac-address sticky
+                    switchport port-security violation shutdown</code></pre>
+
+            <p>If a second device connects, the switch logs a message and shuts the port down:</p>
+
+            <pre><code>%PORT_SECURITY-2-PSECURE_VIOLATION: Security violation occurred,
+                    port Gi1/0/2 is shutting down.</code></pre>
+
+            <div class="callout callout-success">
+                <div class="callout-title">Design Tip</div>
+                <p>Build a secure template for access ports so every new port is locked down by default rather than open
+                    by default. One wall jack, one expected device, one known MAC address.</p>
+            </div>
+
+            <h3 id="dot1x">IEEE 802.1X: The Velvet Rope</h3>
+
+            <p>802.1X controls access to a wired port or Wi-Fi connection at the level of <em>identity</em>, not just
+                the device. Your laptop may be physically plugged into the switch, but no traffic flows until you have
+                authenticated. The port is the velvet rope, and the bouncer checks your ID against the list. There are
+                three roles:</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    sequenceDiagram
+                    participant S as Supplicant (laptop or phone)
+                    participant A as Authenticator (switch or Wi-Fi access point)
+                    participant R as Authentication server (RADIUS)
+                    S->>A: Connects (port allows only EAP traffic)
+                    A->>S: Request identity
+                    S->>A: Identity and credentials, using EAP
+                    A->>R: RADIUS Access-Request
+                    R->>A: Access-Accept (and assigned VLAN)
+                    A->>S: Port opens
+                </pre>
+                <p class="diagram-caption">Figure 7: 802.1X. The switch holds all other traffic until the RADIUS server
+                    approves the supplicant.</p>
+            </div>
+
+            <p><strong>EAP (Extensible Authentication Protocol)</strong> is the conversation format used among the three
+                parties. Common methods are <strong>EAP-TLS</strong> (mutual certificate authentication; strongest and
+                phishing-resistant) and <strong>PEAP</strong> (username and password inside an encrypted tunnel). 802.1X
+                is the standard defense against rogue devices and evil twins when combined with WPA2/WPA3-Enterprise.
+            </p>
+
+            <h3 id="port-guards">Port Guards: Stopping Layer 2 Attacks</h3>
+
+            <p>The switching layer has specific vulnerabilities, and managed switches include features to block them.
+                Apply these to <strong>access ports</strong>, and exclude trunk and uplink ports that legitimately carry
+                BPDUs and multiple VLANs.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Feature</th>
+                        <th>What it does</th>
+                        <th>Stops</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>BPDU Guard</strong></td>
+                        <td>Shuts a port the moment it receives spanning-tree BPDUs. Only switches should send them, so
+                            one arriving from a user port means a rogue switch.</td>
+                        <td>Rogue switches that would disrupt the spanning-tree topology</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Root Guard</strong></td>
+                        <td>Prevents a port from becoming the path to a new root bridge</td>
+                        <td>A device claiming to be the root and taking over the topology</td>
+                    </tr>
+                    <tr>
+                        <td><strong>DHCP Snooping</strong></td>
+                        <td>Drops DHCP Offers from untrusted ports and builds a binding table</td>
+                        <td>Rogue DHCP servers handing out fake gateways</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Dynamic ARP Inspection (DAI)</strong></td>
+                        <td>Checks ARP packets against the DHCP snooping binding table and drops forgeries</td>
+                        <td>ARP poisoning and on-path attacks</td>
+                    </tr>
+                    <tr>
+                        <td><strong>IP Source Guard</strong></td>
+                        <td>Allows only traffic from the IP and MAC recorded in the binding table</td>
+                        <td>IP spoofing from an access port</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <pre><code>! Hardened access port template (Cisco IOS)
+                    interface range GigabitEthernet1/0/1 - 24
+                    switchport mode access
+                    switchport access vlan 10
+                    spanning-tree portfast
+                    spanning-tree bpduguard enable
+                    switchport port-security maximum 2
+                    switchport port-security violation restrict
+                    !
+                    ip dhcp snooping
+                    ip dhcp snooping vlan 10
+                    ip arp inspection vlan 10
+                    interface GigabitEthernet1/0/48
+                    description Uplink to core
+                    ip dhcp snooping trust
+                    ip arp inspection trust</code></pre>
+
+            <p>Without these guards, one rogue device plugged into a wall jack can intercept traffic as a man in the
+                middle, hand out fake IP settings that make the network unreachable, or disrupt spanning tree and take
+                down switching for an entire floor.</p>
+
+            <h3 id="err-disable">Recovering from a Port Violation</h3>
+
+            <p>When port security or BPDU Guard triggers, the switch puts the port in the <strong>err-disabled</strong>
+                state. Nothing can use the port until an administrator recovers it. This is deliberate: a human should
+                investigate before the port returns to service.</p>
+
+            <pre><code>%PM-4-ERR_DISABLE: psecure-mac-violation error detected on Gi1/0/2,
+                    putting Gi1/0/2 in err-disable state
+
+                    Switch# show interfaces status err-disabled
+                    Port Name Status Reason
+                    Gi1/0/2 Lobby_Printer err-disabled psecure-mac-violation</code></pre>
+
+            <ol>
+                <li>Physically remove the unauthorized device from the port.</li>
+                <li>Enter interface configuration: <code>interface GigabitEthernet1/0/2</code>.</li>
+                <li>Run <code>shutdown</code>, then <code>no shutdown</code>, to reset the port.</li>
+                <li>Confirm recovery: <code>show interfaces GigabitEthernet1/0/2 status</code>.</li>
+            </ol>
+
+            <h3 id="span">Port Mirroring (SPAN): Watching Without Touching</h3>
+
+            <p>Port mirroring (Module 8) copies traffic from one or more ports to a monitor port where an analysis tool
+                listens without sitting in the traffic path. Uses include security investigation, placing an IDS so that
+                it sees all traffic without slowing it down, and troubleshooting with a packet analyzer. Mirrored
+                traffic contains everything, including passwords and personal data, so treat the monitor port and
+                capture device as high-security assets, and mirror only the ports or VLANs relevant to the
+                investigation.</p>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; Jack and the Beanstalk Data Center</div>
+                <p>Jack&rsquo;s cloud startup rents space on a shared data center floor with contractor access during
+                    business hours. During a maintenance window, a visiting contractor plugs a small unmanaged switch
+                    into an open wall port to get extra ports, without asking anyone. Within the hour, nearby servers
+                    receive incorrect default gateways, VoIP phones drop calls and flap between VLANs, and monitoring
+                    shows unexpected BPDU traffic and unauthorized DHCP offers from an access port.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>Which switch security controls would have blocked this before it started?</li>
+                    <li>Which guard features should be enabled on all access ports, and why?</li>
+                    <li>How could port mirroring help confirm what the mini-switch was doing?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; Jack and the Beanstalk Data Center</div>
+                <ol>
+                    <li><strong>Prevention:</strong> 802.1X would have denied the unauthenticated device any network
+                        access. Port security with a maximum of 1 would have shut down the port when a second MAC
+                        address appeared.</li>
+                    <li><strong>Guards:</strong> DHCP snooping blocks the rogue DHCP offers, BPDU Guard shuts the port
+                        when BPDUs arrive from a non-switch device, and DAI blocks ARP manipulation.</li>
+                    <li><strong>SPAN:</strong> mirror the affected port to a capture device and analyze the capture to
+                        confirm rogue offers, BPDUs, and ARP manipulation, then document timestamps and affected
+                        endpoints for the incident report.</li>
+                    <li><strong>Operational fix:</strong> disable and label all unused ports, limit contractor access to
+                        specific authorized ports, and track it in change management.</li>
+                </ol>
+            </div>
+
+            <div class="section-divider" id="rules">
+                <h2>Network Security Rules</h2>
+            </div>
+
+            <h3 id="acls">Access Control Lists (ACLs)</h3>
+
+            <p>An <strong class="key-term">ACL (Access Control List)</strong> is an ordered list of rules on a router or
+                firewall that permits or denies each packet. Think of a border crossing. Three rules govern how ACLs
+                work:</p>
+
+            <ol>
+                <li><strong>Rules are checked top to bottom, and the first match wins.</strong> Checking stops
+                    immediately.</li>
+                <li><strong>Every ACL ends with an implicit deny all.</strong> If no rule matches, the packet is
+                    silently dropped.</li>
+                <li><strong>Order is everything.</strong> A broad <code>permit ip any any</code> near the top cancels
+                    every more specific deny beneath it.</li>
+            </ol>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>ACL type</th>
+                        <th>Filters on</th>
+                        <th>Placement guidance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Standard</strong></td>
+                        <td>Source IP address only</td>
+                        <td>Place close to the <em>destination</em></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Extended</strong></td>
+                        <td>Source, destination, protocol, and port</td>
+                        <td>Place close to the <em>source</em></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart TD
+                    P["Packet arrives"] --> R1{"Matches rule 10?"}
+                    R1 -->|"Yes"| A1["Apply permit or deny, stop"]
+                    R1 -->|"No"| R2{"Matches rule 20?"}
+                    R2 -->|"Yes"| A2["Apply permit or deny, stop"]
+                    R2 -->|"No"| RN{"...more rules..."}
+                    RN -->|"No match"| ID["Implicit deny: drop"]
+                </pre>
+                <p class="diagram-caption">Figure 8: ACL processing. The first matching rule decides the packet&rsquo;s
+                    fate.</p>
+            </div>
+
+            <h3 id="acl-example">Example: Reading a Cisco ACL</h3>
+
+            <p>This extended ACL restricts what guests on a Wi-Fi segment can reach. It must block internal networks
+                <em>before</em> allowing general web access, because the first match wins:</p>
+
+            <pre><code>ip access-list extended GUEST_RESTRICTION
+                    10 permit udp any host 10.1.1.10 eq 53 ! DNS to the internal resolver only
+                    20 deny ip any 10.0.0.0 0.255.255.255 ! block everything else internal (10.x.x.x)
+                    30 deny ip any 172.16.0.0 0.15.255.255 ! block internal 172.16.x.x
+                    40 deny ip any 192.168.0.0 0.0.255.255 ! block internal 192.168.x.x
+                    50 permit tcp any any eq 80 ! HTTP
+                    60 permit tcp any any eq 443 ! HTTPS
+                    70 permit udp any any eq 53 ! DNS to external resolvers
+                    80 deny ip any any log ! explicit deny with logging
+                    !
+                    interface GigabitEthernet0/2
+                    ip access-group GUEST_RESTRICTION in</code></pre>
+
+            <p>The mask <code>0.255.255.255</code> is a <strong>wildcard mask</strong>, the inverse of a subnet mask: 0
+                means &ldquo;must match,&rdquo; 255 means &ldquo;any value.&rdquo; So <code>10.0.0.0
+                    0.255.255.255</code> matches all of 10.0.0.0/8.</p>
+
+            <div class="callout callout-warning">
+                <div class="callout-title">Why Order Matters</div>
+                <p>If the web permits (lines 50 and 60) came before the internal denies, a guest could browse to an
+                    internal web server at 10.x.x.x, because the broad permit would match first. Likewise, if a final
+                    <code>permit ip any any</code> were placed above the denies, they would never be evaluated.</p>
+            </div>
+
+            <h3 id="proxies">Proxy Servers: The Helpful Middleman</h3>
+
+            <p>A <strong>proxy server</strong> sits between users and the internet, or between the internet and your
+                servers. All traffic goes through it, where it can be inspected, filtered, logged, and cached. Reasons
+                to use one: require authentication before internet access, block malicious sites, cache popular content,
+                keep a log of every URL visited, and scan downloads for malware.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>Forward proxy</th>
+                        <th>Reverse proxy</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Direction</td>
+                        <td>Outbound: internal users to the internet</td>
+                        <td>Inbound: internet visitors to your servers</td>
+                    </tr>
+                    <tr>
+                        <td>Protects</td>
+                        <td>Internal users</td>
+                        <td>Internal servers</td>
+                    </tr>
+                    <tr>
+                        <td>Typical jobs</td>
+                        <td>URL filtering, malware scanning, caching, logging</td>
+                        <td>Load balancing, web application firewall, TLS termination</td>
+                    </tr>
+                    <tr>
+                        <td>Client aware?</td>
+                        <td>Usually (configured on the device)</td>
+                        <td>No (invisible to outside visitors)</td>
+                    </tr>
+                    <tr>
+                        <td>Example</td>
+                        <td>A corporate web filter</td>
+                        <td>nginx in front of a web application</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>A <strong>transparent proxy</strong> intercepts traffic automatically with no configuration on user
+                devices, so users may not know it exists. Picture Snow White&rsquo;s studio: her editors browse the
+                internet through a forward proxy that blocks malware-hosting domains, while external clients previewing
+                finished videos reach the render servers through a reverse proxy that spreads the load and hides the
+                real addresses.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    subgraph In["Inside the organization"]
+                    U["Users"] --> FP["Forward proxy"]
+                    RS["Render servers"]
+                    end
+                    FP --> NET["Internet"]
+                    EXT["External clients"] --> RP["Reverse proxy"]
+                    RP --> RS
+                </pre>
+                <p class="diagram-caption">Figure 9: A forward proxy protects outbound users. A reverse proxy protects
+                    inbound-facing servers.</p>
+            </div>
+
+            <h3 id="content-filtering">Content Filtering</h3>
+
+            <p>Content filtering enforces policy about what users may access, download, and contact. It can block
+                <strong>URL categories</strong> (gambling, malware hosting), filter at the <strong>DNS</strong> level
+                (refusing to resolve known malicious domains before a connection is even attempted), control
+                <strong>file types</strong> (executables from unknown sources), and scan downloads for malware.</p>
+
+            <div class="callout callout-success">
+                <div class="callout-title">Balance Security and Usability</div>
+                <p>Overly aggressive filtering breaks legitimate work. A security researcher may need sites that a
+                    &ldquo;hacking tools&rdquo; category would block. <strong>Best practice:</strong> start in
+                    monitor-only mode, log what would be blocked for two weeks, review for false positives, then
+                    enforce.</p>
+            </div>
+
+            <h3 id="misconfigurations">Misconfigured Firewalls and ACLs</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Misconfiguration</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Shadowed rule</strong></td>
+                        <td>A broad rule earlier in the list matches all the traffic a more specific rule below it was
+                            meant to catch. The specific rule never runs.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Any-any permit in production</strong></td>
+                        <td>A catch-all allow left over from testing that was never removed</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Wrong rule order</strong></td>
+                        <td>Denies placed below the permits they were meant to override</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Missing egress filtering</strong></td>
+                        <td>Outbound traffic is unfiltered, so data exfiltration and malware command-and-control have no
+                            obstacle</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>Most ACL-related outages trace to rule order mistakes, not missing rules. A troubleshooting approach:</p>
+
+            <ol>
+                <li>Write down the intended <strong>traffic matrix</strong> first: what should be allowed, from where,
+                    to where.</li>
+                <li>Trace the packet path and identify every firewall or ACL it crosses.</li>
+                <li>Check <strong>hit counters</strong>. A rule with zero hits is likely shadowed or unreachable.</li>
+                <li>Make the minimum change and retest before the next change. Have a tested <strong>rollback
+                        plan</strong> ready first.</li>
+            </ol>
+
+            <pre><code>Router# show access-lists GUEST_RESTRICTION
+                    Extended IP access list GUEST_RESTRICTION
+                    10 permit udp any host 10.1.1.10 eq domain (214 matches)
+                    20 deny ip any 10.0.0.0 0.255.255.255 (37 matches)
+                    ...
+                    80 deny ip any any log (5 matches)</code></pre>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; Snow White&rsquo;s Streaming Studio Firewall Meltdown
+                </div>
+                <p>Snow White runs a media startup with seven remote editors and an on-premises render cluster. After a
+                    weekend firewall change, editors cannot sync project files or push final exports to the render
+                    cluster, although web browsing still works. A review shows a broad <code>permit ip any any</code>
+                    near the top of the ruleset, a new deny rule for the file-sync service ports placed below a general
+                    internet-allow rule, and a change ticket that does not document which business traffic flows the
+                    change was meant to affect.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>What ACL or firewall ordering problem is most likely responsible?</li>
+                    <li>Which traffic flows should be explicitly permitted first in a corrected rule set?</li>
+                    <li>Where should content filtering be introduced to reduce risk without breaking editor workflows?
+                    </li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; Snow White&rsquo;s Streaming Studio Firewall Meltdown</div>
+                <ol>
+                    <li><strong>Rule order and shadowing.</strong> A broad permit above a specific deny means the deny
+                        never fires, so the ruleset does not behave as the author intended. Because the symptom is
+                        <em>blocked</em> sync traffic, another rule or enforcement point on the path (a second firewall,
+                        an ACL, or an earlier deny) must also be involved. Audit every enforcement point between editors
+                        and the render cluster, and use hit counters to see which rule actually matches the sync
+                        traffic.</li>
+                    <li><strong>Rebuild from a traffic matrix.</strong> Explicitly permit editor-to-render traffic
+                        (specific source subnets, destination hosts, and required ports) and the sync service by
+                        protocol and port. Place specific rules before any broad ones, and remove the any-any permit.
+                    </li>
+                    <li><strong>Content filtering:</strong> route general browsing through an authenticated forward
+                        proxy with URL category filtering, and keep render and sync traffic on a separate path that is
+                        not filtered. Document the distinction in the change ticket.</li>
+                    <li><strong>Process lesson:</strong> no firewall change goes into production without a traffic
+                        matrix and a rollback plan in the change ticket.</li>
+                </ol>
+            </div>
+
+            <div class="section-divider">
+                <h2>Module Summary</h2>
+            </div>
+
+            <div class="module-summary" id="module-summary">
+                <h2>Module 10 Summary</h2>
+                <div class="columns">
+                    <div>
+                        <h3 style="margin-top:0;">Identity</h3>
+                        <ul>
+                            <li>AAA: authenticate, authorize, account. MFA combines independent factors; hardware keys
+                                and passkeys resist phishing best.</li>
+                            <li>SSO and Kerberos issue tickets so passwords are not sent to every service; SAML extends
+                                trust between organizations.</li>
+                            <li>PKI and certificates provide a chain of trust; manage keys through their whole
+                                lifecycle.</li>
+                        </ul>
+                        <h3>Access</h3>
+                        <ul>
+                            <li>RADIUS (UDP) handles network access such as Wi-Fi and VPN; TACACS+ (TCP 49) handles
+                                device administration with command control.</li>
+                            <li>DAC, MAC, RBAC, and ABAC define who decides access. Apply least privilege and separation
+                                of duties.</li>
+                            <li>PAM vaults, time-limits, and records privileged access.</li>
+                            <li>LDAP (389) looks up identities; use LDAPS (636) or StartTLS.</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 style="margin-top:0;">Hardening and Switches</h3>
+                        <ul>
+                            <li>Hardening removes defaults, disables unused services, patches, and uses encrypted
+                                management protocols.</li>
+                            <li>Port security, 802.1X, DHCP snooping, DAI, BPDU Guard, and Root Guard defend the access
+                                layer.</li>
+                            <li>SPAN gives visibility without sitting in the path.</li>
+                        </ul>
+                        <h3>Network Rules</h3>
+                        <ul>
+                            <li>ACLs are processed top to bottom, first match wins, with an implicit deny at the end.
+                            </li>
+                            <li>Forward proxies protect users; reverse proxies protect servers.</li>
+                            <li>Content filtering starts in monitor mode. Troubleshoot rules with a traffic matrix, hit
+                                counters, and a rollback plan.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="callout callout-warning">
+                <div class="callout-title">Next Steps</div>
+                <p>Module 11 applies these ideas to the shape of the whole network: security zones and the screened
+                    subnet, IoT devices that cannot be patched, and the physical controls that protect everything else.
+                </p>
+            </div>
+
+            <footer class="chapter-footer">
+                <p class="attribution"><strong>Attribution and changes.</strong> Based on <a
+                        href="https://brendanpshea.github.io/intro_network_notes/">Introduction to Networking: An Open
+                        Textbook</a> by <a href="https://brendanpshea.github.io/intro_network_notes/">Brendan Shea,
+                        PhD</a>, Rochester Community and Technical College, licensed under <a
+                        href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. This unofficial interim
+                    chapter was generated from the author&rsquo;s PDF lecture slides (text expanded, reorganized,
+                    diagrams redrawn, styling modified) and is not endorsed by the author. It is for non-commercial
+                    classroom use only and should be replaced by the author&rsquo;s official chapter once published.</p>
+                <nav class="chapter-nav">
+                    <a href="../network_09_security_concepts/index.html">&larr; Previous: Module 9: Security
+                        Concepts</a>
+                    <a href="../network_11_zones_iot_physical/index.html">Next: Module 11: Security Zones, IoT &amp;
+                        Physical Security &rarr;</a>
+                </nav>
+            </footer>
+        </main>
+    </div>
+</body>
+
+</html>

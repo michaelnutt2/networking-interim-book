@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Module 8: Network Operations &amp;amp; Monitoring &mdash; Documentation, change control, discovery, baselines, SNMP, syslog, SIEM, NetFlow, packet capture, and QoS. (Unofficial interim adaptation of Brendan Shea's CC BY-NC 4.0 open textbook.)">
+    <meta name="robots" content="noindex">
+    <title>Module 8: Network Operations &amp;amp; Monitoring — Introduction to Networking (Interim Adaptation)</title>
+    <link rel="stylesheet" href="../../assets/chapters.css">
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({
+            startOnLoad: true, theme: 'base', securityLevel: 'loose',
+            flowchart: {useMaxWidth: true, htmlLabels: true, curve: 'basis'},
+            sequence: {useMaxWidth: true, mirrorActors: false},
+            themeVariables: {
+                background: '#ffffff', primaryColor: '#e8f1fb', primaryBorderColor: '#004a88',
+                primaryTextColor: '#1f2a37', lineColor: '#004a88', secondaryColor: '#fff7e0',
+                tertiaryColor: '#f0fdf4', edgeLabelBackground: '#ffffff', nodeBorder: '#004a88',
+                clusterBkg: '#f4f7fb', titleColor: '#1f2a37'
+            }
+        });
+    </script>
+</head>
+
+<body>
+    <div class="interim-banner">
+        <div class="banner-inner">
+            <strong class="banner-label">Unofficial interim adaptation</strong>
+            This chapter was <strong>not written by the original author</strong>. It was generated from the
+            author&rsquo;s PDF lecture slides and written to match the style of Modules 1&ndash;5, for classroom use
+            until the author publishes the official chapter.
+            Original work: <a href="https://brendanpshea.github.io/intro_network_notes/">Introduction to Networking: An
+                Open Textbook</a> by
+            <a href="https://brendanpshea.github.io/intro_network_notes/">Brendan Shea, PhD</a>, Rochester Community and
+            Technical College, licensed under
+            <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. <strong>Changes made:</strong>
+            slide content expanded into prose, reorganized, and illustrated with newly drawn diagrams; styling modified.
+            Any errors are not the original author&rsquo;s. Please use the <a
+                href="https://brendanpshea.github.io/intro_network_notes/">author&rsquo;s site</a> for the official
+            version.
+        </div>
+    </div>
+    <div class="page-wrapper">
+
+        <aside class="sidebar">
+            <a href="../../index.html" class="back-link">&larr; All Modules</a>
+            <nav>
+                <a href="#introduction" class="toc-h2">Introduction</a>
+                <a href="#review-module-7" class="toc-h3">Review from Module 7</a>
+                <a href="#learning-outcomes" class="toc-h3">Learning Outcomes</a>
+                <a href="#documentation" class="toc-h2">Documentation and Operational Control</a>
+                <a href="#why-document" class="toc-h3">Why Document?</a>
+                <a href="#diagrams" class="toc-h3">Physical vs. Logical Diagrams</a>
+                <a href="#config-management" class="toc-h3">Configuration Management</a>
+                <a href="#config-backups" class="toc-h3">Backups: Dragon Insurance</a>
+                <a href="#change-management" class="toc-h3">Change Management</a>
+                <a href="#inventory-lifecycle" class="toc-h3">Asset Inventory and Lifecycle</a>
+                <a href="#ipam" class="toc-h3">IPAM: IP Address Management</a>
+                <a href="#agreements" class="toc-h3">Agreements: SLA, NDA, and MOU</a>
+                <a href="#discovery" class="toc-h2">Discovery and Baseline Monitoring</a>
+                <a href="#host-discovery" class="toc-h3">Host Discovery: Who Goes There?</a>
+                <a href="#nmap" class="toc-h3">Nmap: The Three States of a Port</a>
+                <a href="#cdp-lldp" class="toc-h3">Neighbor Discovery: CDP and LLDP</a>
+                <a href="#performance" class="toc-h3">Performance Monitoring and Baselines</a>
+                <a href="#availability" class="toc-h3">Availability and Configuration Monitoring</a>
+                <a href="#telemetry" class="toc-h2">Telemetry and Event Monitoring</a>
+                <a href="#snmp" class="toc-h3">SNMP: Simple Network Management Protocol</a>
+                <a href="#snmp-versions" class="toc-h3">SNMP Versions and Security</a>
+                <a href="#syslog" class="toc-h3">Syslog: The Royal Scribe</a>
+                <a href="#siem" class="toc-h3">SIEM: The Magic Mirror</a>
+                <a href="#traffic" class="toc-h2">Traffic Analysis and QoS</a>
+                <a href="#netflow-vs-pcap" class="toc-h3">NetFlow vs. Packet Capture</a>
+                <a href="#netflow" class="toc-h3">NetFlow and IPFIX</a>
+                <a href="#packet-capture" class="toc-h3">Packet Capture: SPAN, tcpdump, and Wireshark</a>
+                <a href="#qos" class="toc-h3">Quality of Service (QoS)</a>
+                <a href="#classification" class="toc-h3">Classification and Marking</a>
+                <a href="#queuing" class="toc-h3">Queuing, Shaping, and Policing</a>
+                <a href="#module-summary" class="toc-h2">Module Summary</a>
+            </nav>
+        </aside>
+
+        <main class="content">
+            <header class="chapter-header">
+                <span class="module-label">Module 8</span>
+                <h1>Network Operations &amp; Monitoring</h1>
+                <p class="subtitle">Documentation, configuration and change management, discovery tools, performance
+                    baselines, SNMP, syslog, traffic analysis, and QoS.</p>
+            </header>
+
+            <h2 id="introduction">Introduction</h2>
+
+            <p>Building a network is only the first part of the job. Most of a network professional&rsquo;s career is
+                spent <em>operating</em> it: knowing what is there, keeping it consistent, noticing when something
+                changes or fails, and finding the cause quickly. A network that is not documented, measured, and
+                monitored becomes a murky swamp where every problem takes hours to diagnose and every change is a
+                gamble.</p>
+
+            <p>This module follows a network administrator, Shrek, and his assistant Donkey as they maintain their
+                swamp. It covers four areas: <strong class="key-term">documentation and operational control</strong>,
+                <strong class="key-term">discovery and baseline monitoring</strong>, <strong class="key-term">telemetry
+                    and event monitoring</strong> (SNMP, syslog, and SIEM), and <strong class="key-term">traffic
+                    analysis and QoS</strong>.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    D["Document<br />diagrams, inventory, IPAM"] --> M["Measure<br />baselines and metrics"]
+                    M --> W["Watch<br />SNMP, syslog, flows"]
+                    W --> A["Analyze<br />packet capture, SIEM"]
+                    A --> C["Change<br />controlled and documented"]
+                    C --> D
+                </pre>
+                <p class="diagram-caption">Figure 1: The operations cycle. Good documentation makes measurement
+                    meaningful, monitoring reveals problems, analysis finds the cause, and controlled change feeds back
+                    into the documentation.</p>
+            </div>
+
+            <h3 id="review-module-7">Review from Module 7</h3>
+
+            <div class="review-section">
+                <p>Module 7 covered the application protocols that run on the network and the redundancy that keeps them
+                    available. Those services must stay healthy, measurable, and recoverable in production. Secure
+                    protocols protect data in transit, high availability depends on redundancy and failover planning,
+                    and operations and monitoring are how you confirm all of it is actually working.</p>
+            </div>
+
+            <h3 id="learning-outcomes">Learning Outcomes</h3>
+
+            <div class="learning-outcomes">
+                <p>After completing this module, you will be able to:</p>
+                <ul>
+                    <li>Distinguish physical diagrams (racks, cables, ports) from logical diagrams (IP addresses, VLANs,
+                        subnets).</li>
+                    <li>Explain configuration management: standardized naming, backups, configuration drift, and change
+                        control.</li>
+                    <li>Describe the network device lifecycle from procurement to secure disposal, and explain the risk
+                        of end-of-life equipment.</li>
+                    <li>Explain performance baselines (bandwidth, latency, jitter, packet loss) and how they enable
+                        anomaly detection.</li>
+                    <li>Describe IPAM and the agreements that govern service (SLA, NDA, MOU).</li>
+                    <li>Compare active and passive discovery, read basic Nmap output, and compare CDP and LLDP.</li>
+                    <li>Explain SNMP (manager, agent, MIB, OID, traps) and compare SNMPv1/v2c with SNMPv3.</li>
+                    <li>Configure centralized logging with syslog, interpret severity levels 0&ndash;7, and explain what
+                        a SIEM adds.</li>
+                    <li>Compare NetFlow/IPFIX with full packet capture, and use SPAN, tcpdump, and Wireshark.</li>
+                    <li>Explain QoS: classification (CoS, DSCP), queuing, shaping, and policing.</li>
+                </ul>
+            </div>
+
+            <div class="section-divider" id="documentation">
+                <h2>Documentation and Operational Control</h2>
+            </div>
+
+            <h3 id="why-document">Why Document?</h3>
+
+            <p>Without a map, the network is a murky swamp: no one knows which cable goes where, which device carries
+                which VLAN, or why a firewall rule exists. When the one administrator who understood it all leaves, the
+                knowledge leaves with them. Documentation turns individual memory into an organizational asset, shortens
+                troubleshooting, supports audits, and makes it safe for someone new to make changes.</p>
+
+            <h3 id="diagrams">Physical vs. Logical Diagrams</h3>
+
+            <p>Two kinds of diagram answer two different questions, and a well-documented network has both.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>Physical diagram</th>
+                        <th>Logical diagram</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Shows</td>
+                        <td>Buildings, rooms, racks, rack-unit positions, device models, cabling, and which patch panel
+                            port connects to which switch port</td>
+                        <td>IP subnets (CIDR), VLANs, trust zones, gateways, routing, and WAN links</td>
+                    </tr>
+                    <tr>
+                        <td>Layer</td>
+                        <td>Layer 1 (and the physical side of Layer 2)</td>
+                        <td>Layers 2&ndash;3 and above</td>
+                    </tr>
+                    <tr>
+                        <td>Answers</td>
+                        <td>&ldquo;Where do I plug this cable?&rdquo;</td>
+                        <td>&ldquo;Why can&rsquo;t VLAN 10 ping VLAN 20?&rdquo;</td>
+                    </tr>
+                    <tr>
+                        <td>Example</td>
+                        <td>Rack 2, U4: Switch 1; Port Gi1/0/5 patched to Patch Panel A, port A3</td>
+                        <td>VLAN 10 (Swamp Users) 10.1.10.0/24 and VLAN 20 (Castle Servers) 10.1.20.0/24, routed by the
+                            core router</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart TB
+                    NET["Internet (Far Far Away)"] --> CR["Core router<br />(gateway)"]
+                    CR -->|".1 gateway"| V10["VLAN 10: Swamp Users<br />10.1.10.0/24"]
+                    CR -->|".1 gateway"| V20["VLAN 20: Castle Servers<br />10.1.20.0/24"]
+                </pre>
+                <p class="diagram-caption">Figure 2: A simple logical diagram. It shows addressing and traffic flow but
+                    says nothing about where the cables run.</p>
+            </div>
+
+            <p>A physical diagram supports an instruction such as: &ldquo;Go to the server room, Rack 2, and move the
+                yellow cable from Switch 1 port 5 to port 6.&rdquo; Keep both diagrams in version control or a wiki,
+                label devices consistently, and update them as part of every change.</p>
+
+            <h3 id="config-management">Configuration Management</h3>
+
+            <p><strong class="key-term">Configuration management</strong> means managing device settings centrally so
+                that they stay consistent, recoverable, and documented. Three terms matter:</p>
+
+            <dl class="glossary">
+                <dt>Baseline configuration</dt>
+                <dd>The approved &ldquo;golden&rdquo; configuration: how a device of a given role should be set up
+                    (security settings, VLANs, management access, logging).</dd>
+                <dt>Configuration drift</dt>
+                <dd>The gradual divergence of a device from its baseline, usually because someone made a quick manual
+                    change and forgot to record it or undo it.</dd>
+                <dt>Standard naming</dt>
+                <dd>A convention that makes devices self-describing, such as <code>SW-CORE-01</code> for the first core
+                    switch.</dd>
+            </dl>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    A["Day 1<br />Switch A v1.0<br />Switch B v1.0"] --> B["Day 100<br />Switch A v1.0<br />Switch B
+                    v1.2 (manual hack)"]
+                    B -->|"Automation (Ansible, scripts)"| C["Restored<br />both match the baseline"]
+                </pre>
+                <p class="diagram-caption">Figure 3: Configuration drift. Automation tools such as Ansible, or scripts
+                    using Python, compare devices to the baseline and force them back.</p>
+            </div>
+
+            <h3 id="config-backups">Backups: Dragon Insurance</h3>
+
+            <p>Back up more than data files. For network devices, protect:</p>
+
+            <ul>
+                <li><strong>Configuration:</strong> the running and startup configuration text.</li>
+                <li><strong>OS image:</strong> the firmware or IOS file, so a failed device can be restored to a known
+                    version.</li>
+                <li><strong>State data:</strong> ARP tables, MAC tables, and logs, which may be needed for forensics.
+                </li>
+            </ul>
+
+            <div class="callout callout-success">
+                <div class="callout-title">The 3-2-1 Rule</div>
+                <p>Keep <strong>3</strong> copies of your data, on <strong>2</strong> different media types (for example
+                    disk and cloud), with <strong>1</strong> copy off-site. Test restores regularly.</p>
+            </div>
+
+            <h3 id="change-management">Change Management</h3>
+
+            <p>Ogres are clumsy, and so are administrators at 2 a.m. <strong class="key-term">Change management</strong>
+                is the process that reduces the risk of changes by requiring them to be requested, assessed, approved,
+                and planned for failure.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    A["1. Request"] --> B["2. Impact analysis"] --> C["3. Approval<br />(CAB)"] --> D["4. Implement"]
+                    --> E["5. Verify and document"]
+                    C -.->|"Rollback plan required"| D
+                </pre>
+                <p class="diagram-caption">Figure 4: A change moves through request, impact analysis, approval by a
+                    Change Advisory Board (CAB), implementation, and verification. A rollback plan is mandatory.</p>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Change type</th>
+                        <th>Description</th>
+                        <th>Process</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Standard</td>
+                        <td>Routine, low-risk, pre-approved (for example, resetting a password)</td>
+                        <td>Follow a documented procedure; no individual approval</td>
+                    </tr>
+                    <tr>
+                        <td>Normal</td>
+                        <td>Planned and potentially risky (for example, adding a VLAN)</td>
+                        <td>Full request, impact analysis, and CAB approval</td>
+                    </tr>
+                    <tr>
+                        <td>Emergency</td>
+                        <td>Must be fixed now (for example, a failed firewall)</td>
+                        <td>Expedited approval, documented afterward</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout callout-warning">
+                <div class="callout-title">The Critical Question</div>
+                <p>Before changing anything, answer: <strong>&ldquo;How do I undo this if it breaks the
+                        network?&rdquo;</strong> A change without a rollback plan is a gamble.</p>
+            </div>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; Donkey&rsquo;s Unauthorized Wi-Fi</div>
+                <p>Donkey wants to stream music in the swamp. He buys a cheap $20 router and plugs it into the main
+                    corporate switch. The router broadcasts an open network called &ldquo;Donkey-Guest,&rdquo; starts
+                    handing out bad IP addresses (a rogue DHCP server), and Lord Farquaad&rsquo;s spies connect and
+                    reach the internal castle network.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>Which change-management steps did Donkey skip?</li>
+                    <li>What technical control could have stopped this immediately?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; Donkey&rsquo;s Unauthorized Wi-Fi</div>
+                <ol>
+                    <li><strong>Process failure:</strong> he skipped the request, impact analysis, and approval. This
+                        was an unauthorized change, and no Change Advisory Board existed to ask, &ldquo;What are you
+                        doing?&rdquo;</li>
+                    <li><strong>Technical fix:</strong> <strong>port security</strong> limits how many MAC addresses may
+                        appear on one access port; the extra devices behind the router would trigger a violation and
+                        shut down the port. <strong>NAC</strong> (Network Access Control) would detect that the device
+                        is not on the approved list and block or quarantine it.</li>
+                    <li><strong>Lesson:</strong> never skip change management, and enforce technical controls on access
+                        ports where users (and Donkeys) can plug things in. Module 10 covers port security and NAC in
+                        detail.</li>
+                </ol>
+            </div>
+
+            <h3 id="inventory-lifecycle">Asset Inventory and Lifecycle</h3>
+
+            <p>If you do not know what you own, you cannot patch it, monitor it, or secure it. An <strong>asset
+                    inventory</strong> records for every device: hardware model and serial number, location
+                (&ldquo;Swamp Hut, Rack 2&rdquo;), owner, IP address, firmware version, support contract status, and
+                purchase and expected end dates. Tag the device physically as well (ID, location, support status).</p>
+
+            <p>Hardware moves through a <strong class="key-term">lifecycle</strong>: procurement, deployment, production
+                and maintenance, end-of-life planning, and disposal. <strong class="key-term">End of Sale</strong> means
+                the vendor stops selling the product; <strong class="key-term">End of Life (EoL)</strong> and <strong
+                    class="key-term">End of Support</strong> mean the vendor stops providing patches and technical
+                support. Keeping an unsupported firewall in production invites attackers, because newly discovered
+                vulnerabilities will never be fixed.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    A["Procure"] --> B["Deploy"] --> C["Production<br />(patched and supported)"] --> D["End of
+                    life<br />(no more patches)"] --> E["Decommission<br />and securely wipe"]
+                </pre>
+                <p class="diagram-caption">Figure 5: The device lifecycle. Plan the replacement before the device
+                    reaches end of life.</p>
+            </div>
+
+            <div class="callout callout-danger">
+                <div class="callout-title">Disposal</div>
+                <p>Wipe configurations and storage before decommissioning. Do not sell a router on an auction site with
+                    the castle&rsquo;s passwords still on it.</p>
+            </div>
+
+            <h3 id="ipam">IPAM: IP Address Management</h3>
+
+            <p><strong class="key-term">IPAM (IP Address Management)</strong> tracks which subnets exist, which
+                addresses are in use, and who owns them. Two devices cannot share an address, and two ogres cannot sit
+                in the same chair. IPAM helps prevent:</p>
+
+            <ul>
+                <li><strong>Conflicts:</strong> two devices with the same IP address, causing intermittent outages.</li>
+                <li><strong>Exhaustion:</strong> running out of addresses in a DHCP pool without warning.</li>
+                <li><strong>Documentation gaps:</strong> unknown static addresses and forgotten reservations.</li>
+            </ul>
+
+            <p>Spreadsheets drift out of date. Dedicated tools such as <strong>NetBox</strong> and
+                <strong>phpIPAM</strong> integrate with DHCP and DNS (Module 6) so that the records reflect reality.</p>
+
+            <h3 id="agreements">Agreements: SLA, NDA, and MOU</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Agreement</th>
+                        <th>Meaning</th>
+                        <th>Example</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>SLA</strong> (Service Level Agreement)</td>
+                        <td>A binding contract that sets measurable service levels and penalties</td>
+                        <td>&ldquo;The provider guarantees 99.9% monthly uptime.&rdquo;</td>
+                    </tr>
+                    <tr>
+                        <td><strong>NDA</strong> (Non-Disclosure Agreement)</td>
+                        <td>A legal agreement not to reveal confidential information</td>
+                        <td>&ldquo;You may not tell anyone where the swamp is.&rdquo;</td>
+                    </tr>
+                    <tr>
+                        <td><strong>MOU</strong> (Memorandum of Understanding)</td>
+                        <td>A less formal statement of intent to cooperate; usually not legally binding</td>
+                        <td>&ldquo;We agree to work together on this quest.&rdquo;</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="section-divider" id="discovery">
+                <h2>Discovery and Baseline Monitoring</h2>
+            </div>
+
+            <h3 id="host-discovery">Host Discovery: Who Goes There?</h3>
+
+            <p>Shrek cannot defend the swamp if he does not know who is in it. Discovery finds devices, including rogue
+                ones, and shows which services they offer. Two common techniques are the <strong>ping sweep</strong>
+                (ICMP echo requests to a range of addresses) and the <strong>ARP scan</strong> (asking &ldquo;who has
+                this IP?&rdquo; on the local subnet, which works even when devices block ping).</p>
+
+            <div class="columns">
+                <div class="callout callout-warning">
+                    <div class="callout-title">Active discovery (shouting)</div>
+                    <p>Sends packets to provoke a response. Examples: Nmap, ping.</p>
+                    <p><strong>Pro:</strong> fast and accurate.</p>
+                    <p><strong>Con:</strong> noisy, and it can disrupt fragile devices such as old IoT equipment or
+                        industrial controllers.</p>
+                </div>
+                <div class="callout callout-info">
+                    <div class="callout-title">Passive discovery (listening)</div>
+                    <p>Observes traffic that is already on the network. Examples: Wireshark, NetFlow.</p>
+                    <p><strong>Pro:</strong> quiet, with no impact on devices.</p>
+                    <p><strong>Con:</strong> slower, and it misses devices that stay silent.</p>
+                </div>
+            </div>
+
+            <div class="callout callout-danger">
+                <div class="callout-title">Authorization Required</div>
+                <p>Only scan networks you own or have written permission to test. Scanning someone else&rsquo;s network
+                    can violate policy or law, and in business hours it can cause outages.</p>
+            </div>
+
+            <h3 id="nmap">Nmap: The Three States of a Port</h3>
+
+            <p><strong class="key-term">Nmap</strong> is the standard network scanner. For each port it probes, it
+                reports one of three main states, based on the response:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>State</th>
+                        <th>Response</th>
+                        <th>Meaning</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Open</strong></td>
+                        <td>SYN-ACK</td>
+                        <td>An application is listening. This is an entry point, so it is what attackers look for.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Closed</strong></td>
+                        <td>RST</td>
+                        <td>The host is up, but nothing is listening on that port.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Filtered</strong></td>
+                        <td>No response (timeout)</td>
+                        <td>A firewall is dropping the packets, so Nmap cannot tell whether the port is open or closed.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <pre><code>$ nmap -A 10.1.1.5
+                    Nmap scan report for donkey-pc (10.1.1.5)
+                    Host is up (0.002s latency).
+                    PORT STATE SERVICE VERSION
+                    22/tcp open ssh OpenSSH 8.2p1
+                    80/tcp open http Apache httpd 2.4.41
+                    443/tcp closed https
+                    OS details: Linux 4.15 - 5.6</code></pre>
+
+            <p>Reading the output: <strong>PORT</strong> is the port and protocol, <strong>STATE</strong> is
+                open/closed/filtered, <strong>SERVICE</strong> is the likely protocol, and <strong>VERSION</strong> is
+                crucial for attackers (a specific Apache version may have a known bug). The <code>-A</code> option
+                enables OS detection, version detection, and default scripts.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Option</th>
+                        <th>Purpose</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>-sn</code></td>
+                        <td>Ping sweep only: find live hosts without port scanning</td>
+                    </tr>
+                    <tr>
+                        <td><code>-sS</code></td>
+                        <td>SYN (&ldquo;half-open&rdquo;) scan: sends SYN, then RST. Fast, and does not complete the
+                            connection.</td>
+                    </tr>
+                    <tr>
+                        <td><code>-sT</code></td>
+                        <td>TCP connect scan: completes the three-way handshake, so it is slower and appears in
+                            application logs</td>
+                    </tr>
+                    <tr>
+                        <td><code>-O</code></td>
+                        <td>OS detection</td>
+                    </tr>
+                    <tr>
+                        <td><code>-sV</code></td>
+                        <td>Service version detection</td>
+                    </tr>
+                    <tr>
+                        <td><code>-T0 &hellip; -T5</code></td>
+                        <td>Timing templates from &ldquo;paranoid&rdquo; to &ldquo;insane.&rdquo; -T4 is common; -T1 is
+                            very slow and sneaky.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    sequenceDiagram
+                    participant S as Scanner
+                    participant T as Target
+                    Note over S,T: SYN scan (-sS)
+                    S->>T: SYN
+                    T->>S: SYN-ACK (port is open)
+                    S->>T: RST (never completes the connection)
+                    Note over S,T: Connect scan (-sT)
+                    S->>T: SYN
+                    T->>S: SYN-ACK
+                    S->>T: ACK (full connection, appears in logs)
+                </pre>
+                <p class="diagram-caption">Figure 6: A SYN scan stops after the second packet; a connect scan completes
+                    the handshake. The three-way handshake from Module 6 makes both possible.</p>
+            </div>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; Puss in Boots&rsquo; Reconnaissance</div>
+                <p>Puss has been hired to test the swamp&rsquo;s security. Shrek says, &ldquo;Find out what ports are
+                    open, but don&rsquo;t wake the babies (don&rsquo;t crash anything).&rdquo; The target is the
+                    <code>10.0.0.0/24</code> subnet during business hours (9 a.m.&ndash;5 p.m.).</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>Should Puss use a loud &ldquo;connect&rdquo; scan or a stealthier &ldquo;SYN&rdquo; scan?</li>
+                    <li>Should he scan all 65,535 ports or just the top 100?</li>
+                    <li>How can he identify whether the server is running Windows?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; Puss in Boots&rsquo; Reconnaissance</div>
+                <ol>
+                    <li>Start with discovery: <code>nmap -sn</code> finds what is alive at low impact. Then use a
+                        <strong>SYN scan</strong> (<code>-sS</code>), which is lighter and does not complete
+                        connections.</li>
+                    <li>Scan the <strong>top 100 ports</strong> first. Full 65,535-port scans can wait until after
+                        hours.</li>
+                    <li>Use OS detection (<code>nmap -O</code>) carefully, since it sends unusual packets that fragile
+                        systems may not handle.</li>
+                </ol>
+            </div>
+
+            <h3 id="cdp-lldp">Neighbor Discovery: CDP and LLDP</h3>
+
+            <p>Network devices announce themselves to their directly connected neighbors at Layer 2. A switch can learn
+                the name, model, management address, software version, and port of everything attached to it, which
+                makes these protocols excellent for building a topology map automatically.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>CDP</th>
+                        <th>LLDP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Name</td>
+                        <td>Cisco Discovery Protocol</td>
+                        <td>Link Layer Discovery Protocol (IEEE 802.1AB)</td>
+                    </tr>
+                    <tr>
+                        <td>Standard</td>
+                        <td>Cisco proprietary</td>
+                        <td>Open, vendor-neutral standard</td>
+                    </tr>
+                    <tr>
+                        <td>Default interval</td>
+                        <td>60 seconds</td>
+                        <td>30 seconds</td>
+                    </tr>
+                    <tr>
+                        <td>Works across</td>
+                        <td>Cisco devices</td>
+                        <td>Any vendor (switches, phones, access points)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout callout-warning">
+                <div class="callout-title">The Risk</div>
+                <p>Neighbor-discovery messages broadcast the device name, management IP, and software version to
+                    anything connected. On ports facing users or untrusted devices, disable CDP and LLDP so an attacker
+                    cannot learn your equipment for free.</p>
+            </div>
+
+            <h3 id="performance">Performance Monitoring and Baselines</h3>
+
+            <p>To detect trouble, you must know what &ldquo;normal&rdquo; looks like. A <strong>baseline</strong> is a
+                record of typical performance collected over time. The key vital signs of a network are:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th>Meaning</th>
+                        <th>Symptom when bad</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Bandwidth utilization</strong></td>
+                        <td>Percent of link capacity in use</td>
+                        <td>Slow transfers, link saturation</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Latency</strong></td>
+                        <td>Delay for a packet to travel (ping time)</td>
+                        <td>Sluggish applications</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Jitter</strong></td>
+                        <td>Variation in latency</td>
+                        <td>Robotic voice, choppy video</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Packet loss</strong></td>
+                        <td>Percent of packets destroyed in transit</td>
+                        <td>Retransmissions, dropped calls (bad cables or congestion)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>CPU and memory</strong> of devices</td>
+                        <td>Load on routers, switches, and firewalls</td>
+                        <td>Dropped traffic, slow management response</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>Context matters: 80% CPU usage on a video-rendering server may be normal, but 80% on a core switch that
+                normally runs at 10% is an alarm. Alerts based on deviation from the baseline catch problems that fixed
+                thresholds miss.</p>
+
+            <h3 id="availability">Availability and Configuration Monitoring</h3>
+
+            <p><strong>Availability</strong> asks, &ldquo;Can users actually do their work?&rdquo; A ping check (ICMP)
+                only proves the host is on. A <strong>service check</strong> (a TCP connection or a real request) proves
+                the service is working. A server can answer ping while its website returns a 404 error. Mature
+                monitoring checks both, and records uptime against the targets from Module 7 (&ldquo;five nines&rdquo;
+                is about five minutes of downtime a year).</p>
+
+            <p><strong class="key-term">Configuration monitoring</strong> detects drift automatically. Tools such as
+                RANCID or Oxidized back up device configurations every night and compare them with the previous version.
+                If a line changed, the administrator is notified. This catches the forgotten &ldquo;temporary&rdquo;
+                rule (&ldquo;I&rsquo;ll just open the firewall for testing&rdquo;) that is still open three months
+                later.</p>
+
+            <pre><code>- deny ip any any
+                    + permit ip any any &lt;-- changed since last night's backup</code></pre>
+
+            <div class="section-divider" id="telemetry">
+                <h2>Telemetry and Event Monitoring</h2>
+            </div>
+
+            <h3 id="snmp">SNMP: Simple Network Management Protocol</h3>
+
+            <p><strong class="key-term">SNMP</strong> lets a management server query and manage devices without logging
+                into each one. It has four main parts:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Component</th>
+                        <th>Role</th>
+                        <th>Analogy</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Manager (NMS)</strong></td>
+                        <td>The network management system that polls devices and receives alerts</td>
+                        <td>The king asking questions</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Agent</strong></td>
+                        <td>Software on each device that answers requests and sends alerts</td>
+                        <td>The messenger who answers</td>
+                    </tr>
+                    <tr>
+                        <td><strong>MIB</strong> (Management Information Base)</td>
+                        <td>A structured list of the variables a device can report</td>
+                        <td>The restaurant menu</td>
+                    </tr>
+                    <tr>
+                        <td><strong>OID</strong> (Object Identifier)</td>
+                        <td>A numeric address for one variable (for example, <code>1.3.6.1.2.1.1.3</code> is system
+                            uptime)</td>
+                        <td>The item number</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>The manager <strong class="key-term">polls</strong> agents on <strong class="key-term">UDP 161</strong>
+                with <strong>GET</strong> (read a value), <strong>GETNEXT/GETBULK</strong> (read many values; a
+                &ldquo;walk&rdquo; requests the whole subtree), and <strong>SET</strong> (change a setting, such as
+                shutting down a port). An agent can also send an unsolicited alert called a <strong
+                    class="key-term">trap</strong> (or inform) to the manager on <strong class="key-term">UDP
+                    162</strong> when something happens, such as <em>link down</em>, <em>fan failure</em>, or
+                <em>overheating</em>.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    sequenceDiagram
+                    participant M as Manager (NMS)
+                    participant A as Agent (router)
+                    M->>A: GET CPU load (UDP 161)
+                    A->>M: Response: 15%
+                    A-->>M: TRAP: Link down on Gi0/1 (UDP 162)
+                </pre>
+                <p class="diagram-caption">Figure 7: Polling (the manager asks) versus a trap (the agent yells). Polling
+                    provides trends; traps provide immediate alerts.</p>
+            </div>
+
+            <h3 id="snmp-versions">SNMP Versions and Security</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Version</th>
+                        <th>Security</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>v1</strong></td>
+                        <td>Community string only (cleartext)</td>
+                        <td>The original; no real security</td>
+                    </tr>
+                    <tr>
+                        <td><strong>v2c</strong></td>
+                        <td>Community string only (cleartext)</td>
+                        <td>Adds bulk transfers for efficiency; still insecure</td>
+                    </tr>
+                    <tr>
+                        <td><strong>v3</strong></td>
+                        <td>Authentication and encryption, with named users</td>
+                        <td>Security levels: noAuthNoPriv, authNoPriv, <strong>authPriv</strong> (authentication plus
+                            encryption)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout callout-danger">
+                <div class="callout-title">The Community String Risk</div>
+                <p>In v1 and v2c, the &ldquo;password&rdquo; is a <strong>community string</strong> sent in cleartext.
+                    The defaults are well known: <code>public</code> (read-only) and <code>private</code> (read-write).
+                    Anyone with a packet capture can steal it, and anyone who guesses a default can map your network.
+                    Use SNMPv3 with authPriv, change defaults, and restrict which addresses may query a device.</p>
+            </div>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; Lord Farquaad&rsquo;s Open Door</div>
+                <p>Lord Farquaad set up SNMP monitoring on all his castle switches in a rush and used the defaults:
+                    SNMPv2c with the community string <code>public</code>. Robin Hood, sitting in the bushes with a
+                    laptop, ran <code>snmpwalk</code>. Within seconds he downloaded the entire network map, including IP
+                    addresses, router models, and uptime.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>What specific vulnerability allowed Robin Hood to read the data?</li>
+                    <li>Did he need a password cracker?</li>
+                    <li>What is the industry-standard fix?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; Lord Farquaad&rsquo;s Open Door</div>
+                <ol>
+                    <li><strong>Cleartext, default community strings.</strong> &ldquo;public&rdquo; is known by every
+                        attacker.</li>
+                    <li><strong>No cracker needed.</strong> It was an open door: he simply asked the routers using the
+                        default string.</li>
+                    <li><strong>Upgrade to SNMPv3 with authPriv</strong> (authentication plus encryption), and add an
+                        ACL limiting which addresses can query the devices.</li>
+                </ol>
+            </div>
+
+            <h3 id="syslog">Syslog: The Royal Scribe</h3>
+
+            <p>Network devices have no screen and limited memory, so they need somewhere to write down what happens.
+                <strong class="key-term">Syslog</strong> is the standard protocol for sending log messages to a central
+                server, usually on <strong class="key-term">UDP 514</strong> (TCP 514 or TLS on 6514 provide more
+                reliable delivery). Centralized logging means you read one place instead of logging into 50 switches,
+                and the logs survive when a device crashes or is compromised.</p>
+
+            <p>Each syslog message has a <strong>facility</strong> (which part of the system produced it, such as
+                kernel, mail, or authentication) and a <strong>severity</strong> from 0 to 7:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Name</th>
+                        <th>Meaning</th>
+                        <th>Handling</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>0</td>
+                        <td>Emergency</td>
+                        <td>System is unusable</td>
+                        <td>Wake someone</td>
+                    </tr>
+                    <tr>
+                        <td>1</td>
+                        <td>Alert</td>
+                        <td>Action needed immediately</td>
+                        <td>Wake someone</td>
+                    </tr>
+                    <tr>
+                        <td>2</td>
+                        <td>Critical</td>
+                        <td>Critical condition (for example, hardware failure)</td>
+                        <td>Wake someone</td>
+                    </tr>
+                    <tr>
+                        <td>3</td>
+                        <td>Error</td>
+                        <td>Error condition</td>
+                        <td>Check soon</td>
+                    </tr>
+                    <tr>
+                        <td>4</td>
+                        <td>Warning</td>
+                        <td>Warning (for example, a link flap)</td>
+                        <td>Check soon</td>
+                    </tr>
+                    <tr>
+                        <td>5</td>
+                        <td>Notice</td>
+                        <td>Normal but significant</td>
+                        <td>Routine</td>
+                    </tr>
+                    <tr>
+                        <td>6</td>
+                        <td>Informational</td>
+                        <td>Informational messages</td>
+                        <td>Routine</td>
+                    </tr>
+                    <tr>
+                        <td>7</td>
+                        <td>Debug</td>
+                        <td>Detailed debugging output</td>
+                        <td>Developer only</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout callout-info">
+                <div class="callout-title">Mnemonic</div>
+                <p>&ldquo;<strong>E</strong>very <strong>A</strong>lert <strong>C</strong>reates
+                    <strong>E</strong>rrors, <strong>W</strong>hen <strong>N</strong>etworks <strong>I</strong>nterrupt
+                    <strong>D</strong>onkey.&rdquo; Lower numbers are worse. Configuring a device to log at a level
+                    sends that severity <em>and everything more severe</em>; at level 7 you get everything, which is
+                    rarely what you want in production.</p>
+            </div>
+
+            <pre><code>! Cisco IOS: send logs at level 6 (informational) and worse to a syslog server
+                    logging host 10.1.1.20
+                    logging trap informational
+                    service timestamps log datetime msec</code></pre>
+
+            <h3 id="siem">SIEM: The Magic Mirror</h3>
+
+            <p>Syslog collects. A <strong class="key-term">SIEM (Security Information and Event Management)</strong>
+                system <em>understands</em>. It performs three jobs:</p>
+
+            <ul>
+                <li><strong class="key-term">Aggregation</strong>: collect logs from everywhere (servers, firewalls,
+                    routers, badge readers, cloud services).</li>
+                <li><strong class="key-term">Correlation</strong>: connect events from different sources into a single
+                    story.</li>
+                <li><strong class="key-term">Alerting</strong>: notify the administrator when a pattern matches a rule.
+                </li>
+            </ul>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    B["Badge reader:<br />Puss entered at 2 a.m."] --> S["SIEM"]
+                    SV["Server:<br />Puss logged into the database"] --> S
+                    F["Firewall:<br />5 GB sent to the internet"] --> S
+                    S --> A["ALERT:<br />possible data theft"]
+                </pre>
+                <p class="diagram-caption">Figure 8: Correlation. No single log entry is alarming, but together they
+                    describe a likely data-theft incident. Examples of SIEM products include Splunk and QRadar.</p>
+            </div>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; The Silent Failure</div>
+                <p>The castle drawbridge (a router) stopped working at 3:00 a.m. When Shrek wakes at 8:00 a.m., he logs
+                    into the router, but its logs only go back to 7:00 a.m. because the buffer overwrote the old
+                    messages. He has no idea why it crashed.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>Where were the logs stored (locally or remotely)?</li>
+                    <li>Why did the logs disappear?</li>
+                    <li>What tool would have saved the 3:00 a.m. error?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; The Silent Failure</div>
+                <ol>
+                    <li><strong>Locally, in RAM</strong> (buffered logging).</li>
+                    <li><strong>No persistence.</strong> When the buffer fills, old messages are overwritten, and a
+                        reboot erases them entirely.</li>
+                    <li><strong>A syslog server.</strong> The router would have sent the critical message immediately,
+                        and Shrek could have read it later from the server&rsquo;s disk.</li>
+                </ol>
+            </div>
+
+            <div class="section-divider" id="traffic">
+                <h2>Traffic Analysis and QoS</h2>
+            </div>
+
+            <h3 id="netflow-vs-pcap">NetFlow vs. Packet Capture</h3>
+
+            <p>Two techniques answer different questions about traffic. A helpful analogy: <strong>NetFlow is the phone
+                    bill, packet capture is the wiretap.</strong> The bill shows who called whom, when, and for how
+                long. The wiretap records the conversation.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>NetFlow / IPFIX (metadata)</th>
+                        <th>Packet capture (PCAP)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Records</td>
+                        <td>Summaries of conversations: source and destination IP, ports, protocol, bytes, packets,
+                            timing</td>
+                        <td>Complete packets including payloads (passwords, emails, files)</td>
+                    </tr>
+                    <tr>
+                        <td>Size</td>
+                        <td>Lightweight</td>
+                        <td>Heavy; needs large storage</td>
+                    </tr>
+                    <tr>
+                        <td>Best for</td>
+                        <td>Finding top talkers, bandwidth hogs, DDoS detection, capacity planning, long-term trends
+                        </td>
+                        <td>Deep troubleshooting and forensics</td>
+                    </tr>
+                    <tr>
+                        <td>Concerns</td>
+                        <td>Low privacy exposure</td>
+                        <td>Privacy and legal concerns; protect captures carefully</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3 id="netflow">NetFlow and IPFIX</h3>
+
+            <p>Routers and switches summarize traffic into <strong>flows</strong> (packets sharing the same source IP,
+                destination IP, source port, destination port, and protocol) and export those summaries to a
+                <strong>collector</strong> for analysis. IPFIX is the IETF standard based on NetFlow version 9; sFlow is
+                a similar sampling-based technology. A flow answers questions such as &ldquo;why is the internet
+                slow?&rdquo; with something like &ldquo;because Donkey&rsquo;s iPad at 10.1.1.50 is downloading 4 TB of
+                movies.&rdquo;</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    R["Router<br />(flow exporter)"] -->|"Flow records<br />UDP 2055 or 4739"| C["Collector"]
+                    C --> A["Analyzer<br />top talkers, top applications"]
+                </pre>
+                <p class="diagram-caption">Figure 9: Flow export. The router sends only summary records, not the packets
+                    themselves.</p>
+            </div>
+
+            <h3 id="packet-capture">Packet Capture: SPAN, tcpdump, and Wireshark</h3>
+
+            <p>A switch normally forwards a frame only to the port that needs it, so a laptop plugged into the switch
+                sees only its own traffic. To capture traffic meant for someone else, configure <strong
+                    class="key-term">port mirroring</strong> (Cisco calls it <strong class="key-term">SPAN</strong>,
+                Switched Port Analyzer): the switch copies all traffic from one or more source ports to a monitor port
+                where the sniffer is attached.</p>
+
+            <pre><code>! Cisco IOS: copy traffic from Gi1/0/5 to the analyzer on Gi1/0/24
+                    monitor session 1 source interface GigabitEthernet1/0/5
+                    monitor session 1 destination interface GigabitEthernet1/0/24</code></pre>
+
+            <div class="callout callout-warning">
+                <div class="callout-title">Handle Captures Carefully</div>
+                <p>Captured traffic can include passwords, personal data, and confidential files. Mirror only the ports
+                    or VLANs relevant to the investigation, restrict access to the capture device and files, and follow
+                    your organization&rsquo;s legal and privacy rules.</p>
+            </div>
+
+            <p><strong class="key-term">tcpdump</strong> is a command-line capture tool, ideal for servers and routers
+                with no graphical interface. <strong class="key-term">Wireshark</strong> is a graphical analyzer that
+                decodes hundreds of protocols. A common workflow is to capture on the remote system with tcpdump and
+                open the file in Wireshark.</p>
+
+            <pre><code>$ sudo tcpdump -i eth0 -n port 80 -w capture.pcap
+                    10:42:01.52 IP 10.1.1.5.54321 &gt; 10.1.1.1.80: Flags [S]
+                    10:42:01.53 IP 10.1.1.1.80 &gt; 10.1.1.5.54321: Flags [S.]
+                    10:42:01.54 IP 10.1.1.5.54321 &gt; 10.1.1.1.80: Flags [.]</code></pre>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>tcpdump option</th>
+                        <th>Meaning</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>-i eth0</code></td>
+                        <td>Capture on interface eth0</td>
+                    </tr>
+                    <tr>
+                        <td><code>-n</code></td>
+                        <td>Do not resolve names (faster, and shows IPs)</td>
+                    </tr>
+                    <tr>
+                        <td><code>port 80</code></td>
+                        <td>Capture filter: only traffic to or from port 80</td>
+                    </tr>
+                    <tr>
+                        <td><code>-w file.pcap</code></td>
+                        <td>Write to a file for later analysis (for example in Wireshark)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>In the example, the three packets are the TCP handshake: <code>[S]</code> is SYN, <code>[S.]</code> is
+                SYN-ACK, and <code>[.]</code> is ACK. This is the same handshake from Module 6, seen on the wire.</p>
+
+            <p>The Wireshark window has three panes: the <strong>packet list</strong> (one line per packet, with time,
+                source, destination, protocol, and summary), the <strong>packet details</strong> (the packet broken down
+                layer by layer: frame, Ethernet, IP, TCP/UDP, application), and the <strong>packet bytes</strong> (the
+                raw hex and ASCII). A <strong>display filter</strong> narrows the list:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Display filter</th>
+                        <th>Shows</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>ip.addr == 10.1.1.5</code></td>
+                        <td>Traffic to or from one host</td>
+                    </tr>
+                    <tr>
+                        <td><code>tcp.port == 80</code></td>
+                        <td>Traffic on TCP port 80</td>
+                    </tr>
+                    <tr>
+                        <td><code>dns</code></td>
+                        <td>DNS queries and responses</td>
+                    </tr>
+                    <tr>
+                        <td><code>snmp</code></td>
+                        <td>SNMP traffic (a v2c community string appears in cleartext)</td>
+                    </tr>
+                    <tr>
+                        <td><code>tcp.flags.syn == 1 &amp;&amp; tcp.flags.ack == 0</code></td>
+                        <td>Connection attempts (SYN packets)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3 id="qos">Quality of Service (QoS)</h3>
+
+            <p>Bandwidth is limited. If Donkey downloads a 4K movie while Shrek is on a video call, the video freezes,
+                because both flows compete in the same queues. <strong>QoS</strong> gives important traffic preferential
+                treatment: voice and video get a fast lane, bulk traffic waits. QoS works in three steps:</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    A["1. Classify and mark<br />(CoS, DSCP)"] --> B["2. Queue<br />(priority, WFQ)"] --> C["3. Shape or
+                    police<br />(limit rates)"]
+                </pre>
+                <p class="diagram-caption">Figure 10: The three QoS steps. Classification decides what is important,
+                    queuing decides who goes first, and shaping or policing controls how much.</p>
+            </div>
+
+            <h3 id="classification">Classification and Marking</h3>
+
+            <p>To treat packets differently, devices must be able to tell them apart. Traffic is marked with a priority
+                value in the header:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Layer</th>
+                        <th>Field</th>
+                        <th>Range</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Layer 2</td>
+                        <td><strong>CoS</strong> (Class of Service), in the 802.1Q VLAN tag (802.1p)</td>
+                        <td>0&ndash;7</td>
+                        <td>0 = best effort, 7 = network control; voice is usually 5. Exists only on tagged links.</td>
+                    </tr>
+                    <tr>
+                        <td>Layer 3</td>
+                        <td><strong>DSCP</strong> (Differentiated Services Code Point), in the IP header</td>
+                        <td>0&ndash;63</td>
+                        <td><strong>EF (46)</strong> = voice, <strong>AF41 (34)</strong> = interactive video; survives
+                            routing across networks</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3 id="queuing">Queuing, Shaping, and Policing</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Mechanism</th>
+                        <th>Behavior</th>
+                        <th>Use</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>FIFO</strong></td>
+                        <td>First in, first out; no priority</td>
+                        <td>Default; no QoS</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Priority queue (LLQ)</strong></td>
+                        <td>Always serves the priority queue first (a low-latency queue)</td>
+                        <td>Voice</td>
+                    </tr>
+                    <tr>
+                        <td><strong>WFQ</strong> (weighted fair queuing)</td>
+                        <td>Shares bandwidth among flows or classes by weight</td>
+                        <td>Balanced sharing for everything else</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="columns">
+                <div class="callout callout-info">
+                    <div class="callout-title">Traffic shaping (the buffer)</div>
+                    <p>&ldquo;Please wait.&rdquo; Delays excess packets in a queue to smooth bursts into a steady rate.
+                        Like a waiting room. Common on outbound WAN links.</p>
+                </div>
+                <div class="callout callout-warning">
+                    <div class="callout-title">Traffic policing (the bouncer)</div>
+                    <p>&ldquo;Get out!&rdquo; Drops (or re-marks) packets that exceed a rate. Hard limit, no buffering,
+                        so TCP sees loss and slows down.</p>
+                </div>
+            </div>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; The Robot Voice</div>
+                <p>Shrek is trying to call Fiona over VoIP, but the audio sounds robotic and choppy. Meanwhile, the
+                    Three Blind Mice are streaming 4K movies in the next room. The link is saturated and voice packets
+                    are arriving late and out of order.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>Which metric is ruining the call: latency or jitter?</li>
+                    <li>How can we fix this without banning movies entirely?</li>
+                    <li>What DSCP tag should the VoIP phones use?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; The Robot Voice</div>
+                <ol>
+                    <li><strong>Jitter.</strong> Variation in arrival times makes the audio sound robotic.</li>
+                    <li><strong>Apply QoS.</strong> Create a low-latency priority queue for voice and put movies in the
+                        best-effort queue.</li>
+                    <li><strong>EF (DSCP 46).</strong> Ensure the phones mark traffic as Expedited Forwarding, and that
+                        the network trusts that marking only from the phones (not from user PCs).</li>
+                </ol>
+            </div>
+
+            <div class="section-divider">
+                <h2>Module Summary</h2>
+            </div>
+
+            <div class="module-summary" id="module-summary">
+                <h2>Module 8 Summary</h2>
+                <div class="columns">
+                    <div>
+                        <h3 style="margin-top:0;">Documentation and Control</h3>
+                        <ul>
+                            <li>Physical diagrams show racks, cables, and ports; logical diagrams show IPs, VLANs, and
+                                routing.</li>
+                            <li>Configuration management uses baselines, backups (3-2-1), and automation to prevent
+                                drift.</li>
+                            <li>Change management: request, impact analysis, approval (CAB), implementation, rollback
+                                plan.</li>
+                            <li>Track assets and lifecycle; retire end-of-life equipment. IPAM prevents conflicts and
+                                exhaustion.</li>
+                        </ul>
+                        <h3>Discovery and Baselines</h3>
+                        <ul>
+                            <li>Active discovery (Nmap, ping) is fast but noisy; passive discovery is quiet but slower.
+                            </li>
+                            <li>Nmap port states: open (SYN-ACK), closed (RST), filtered (no reply).</li>
+                            <li>CDP (Cisco, 60 s) and LLDP (IEEE 802.1AB) map Layer 2 neighbors.</li>
+                            <li>Baselines of bandwidth, latency, jitter, and loss reveal anomalies.</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 style="margin-top:0;">SNMP, Syslog, SIEM</h3>
+                        <ul>
+                            <li>SNMP: manager polls agents (UDP 161) using MIBs and OIDs; agents send traps (UDP 162).
+                                SNMPv3 adds authentication and encryption.</li>
+                            <li>Syslog centralizes logs (UDP 514), severity 0 (emergency) to 7 (debug).</li>
+                            <li>A SIEM aggregates, correlates, and alerts.</li>
+                        </ul>
+                        <h3>Traffic and QoS</h3>
+                        <ul>
+                            <li>NetFlow/IPFIX records conversation metadata; packet capture (SPAN, tcpdump, Wireshark)
+                                records full content.</li>
+                            <li>QoS classifies (CoS 0&ndash;7, DSCP 0&ndash;63), queues (FIFO, priority, WFQ), and
+                                limits (shaping buffers, policing drops).</li>
+                            <li>Voice = DSCP 46 (EF); video = DSCP 34 (AF41).</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="callout callout-warning">
+                <div class="callout-title">Next Steps</div>
+                <p>Module 9 moves from keeping the network healthy to defending it: security fundamentals, common
+                    attacks, and the controls that stop them.</p>
+            </div>
+
+            <footer class="chapter-footer">
+                <p class="attribution"><strong>Attribution and changes.</strong> Based on <a
+                        href="https://brendanpshea.github.io/intro_network_notes/">Introduction to Networking: An Open
+                        Textbook</a> by <a href="https://brendanpshea.github.io/intro_network_notes/">Brendan Shea,
+                        PhD</a>, Rochester Community and Technical College, licensed under <a
+                        href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. This unofficial interim
+                    chapter was generated from the author&rsquo;s PDF lecture slides (text expanded, reorganized,
+                    diagrams redrawn, styling modified) and is not endorsed by the author. It is for non-commercial
+                    classroom use only and should be replaced by the author&rsquo;s official chapter once published.</p>
+                <nav class="chapter-nav">
+                    <a href="../network_07_nw_app/index.html">&larr; Previous: Module 7: Applications &amp; Services</a>
+                    <a href="../network_09_security_concepts/index.html">Next: Module 9: Security Concepts &rarr;</a>
+                </nav>
+            </footer>
+        </main>
+    </div>
+</body>
+
+</html>

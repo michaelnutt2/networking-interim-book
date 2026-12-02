@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Module 7: Applications &amp;amp; Services &mdash; TLS, NTP, HTTP/HTTPS, file transfer, SMB, NAS/SAN, email, VoIP, remote access, RAID, and high availability. (Unofficial interim adaptation of Brendan Shea's CC BY-NC 4.0 open textbook.)">
+    <meta name="robots" content="noindex">
+    <title>Module 7: Applications &amp;amp; Services — Introduction to Networking (Interim Adaptation)</title>
+    <link rel="stylesheet" href="../../assets/chapters.css">
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({
+            startOnLoad: true, theme: 'base', securityLevel: 'loose',
+            flowchart: {useMaxWidth: true, htmlLabels: true, curve: 'basis'},
+            sequence: {useMaxWidth: true, mirrorActors: false},
+            themeVariables: {
+                background: '#ffffff', primaryColor: '#e8f1fb', primaryBorderColor: '#004a88',
+                primaryTextColor: '#1f2a37', lineColor: '#004a88', secondaryColor: '#fff7e0',
+                tertiaryColor: '#f0fdf4', edgeLabelBackground: '#ffffff', nodeBorder: '#004a88',
+                clusterBkg: '#f4f7fb', titleColor: '#1f2a37'
+            }
+        });
+    </script>
+</head>
+
+<body>
+    <div class="interim-banner">
+        <div class="banner-inner">
+            <strong class="banner-label">Unofficial interim adaptation</strong>
+            This chapter was <strong>not written by the original author</strong>. It was generated from the
+            author&rsquo;s PDF lecture slides and written to match the style of Modules 1&ndash;5, for classroom use
+            until the author publishes the official chapter.
+            Original work: <a href="https://brendanpshea.github.io/intro_network_notes/">Introduction to Networking: An
+                Open Textbook</a> by
+            <a href="https://brendanpshea.github.io/intro_network_notes/">Brendan Shea, PhD</a>, Rochester Community and
+            Technical College, licensed under
+            <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. <strong>Changes made:</strong>
+            slide content expanded into prose, reorganized, and illustrated with newly drawn diagrams; styling modified.
+            Any errors are not the original author&rsquo;s. Please use the <a
+                href="https://brendanpshea.github.io/intro_network_notes/">author&rsquo;s site</a> for the official
+            version.
+        </div>
+    </div>
+    <div class="page-wrapper">
+
+        <aside class="sidebar">
+            <a href="../../index.html" class="back-link">&larr; All Modules</a>
+            <nav>
+                <a href="#introduction" class="toc-h2">Introduction</a>
+                <a href="#review-module-6" class="toc-h3">Review from Module 6</a>
+                <a href="#learning-outcomes" class="toc-h3">Learning Outcomes</a>
+                <a href="#security-time" class="toc-h2">Security and Time Services</a>
+                <a href="#tls" class="toc-h3">TLS: Transport Layer Security</a>
+                <a href="#tls-handshake" class="toc-h3">The TLS 1.3 Handshake</a>
+                <a href="#certificates" class="toc-h3">Certificates and Trust</a>
+                <a href="#ntp" class="toc-h3">NTP: Network Time Protocol</a>
+                <a href="#ptp" class="toc-h3">Precision Time Protocol (PTP)</a>
+                <a href="#web-file" class="toc-h2">Web and File Services</a>
+                <a href="#http" class="toc-h3">HTTP: Hypertext Transfer Protocol</a>
+                <a href="#https" class="toc-h3">HTTPS: HTTP over TLS</a>
+                <a href="#http-versions" class="toc-h3">HTTP Versions</a>
+                <a href="#ftp" class="toc-h3">FTP: File Transfer Protocol</a>
+                <a href="#sftp-ftps" class="toc-h3">Secure File Transfer: SFTP and FTPS</a>
+                <a href="#smb" class="toc-h3">SMB: Server Message Block</a>
+                <a href="#nas-san" class="toc-h3">Storage: NAS vs. SAN</a>
+                <a href="#databases" class="toc-h3">Databases</a>
+                <a href="#email-voice" class="toc-h2">Email, Voice, and Remote Access</a>
+                <a href="#email-arch" class="toc-h3">Email Architecture</a>
+                <a href="#smtp" class="toc-h3">SMTP: Sending Mail</a>
+                <a href="#imap-pop3" class="toc-h3">Receiving Mail: IMAP vs. POP3</a>
+                <a href="#spf-dkim-dmarc" class="toc-h3">Fighting Spoofed Email: SPF, DKIM, and DMARC</a>
+                <a href="#voip" class="toc-h3">VoIP: Voice over IP</a>
+                <a href="#voip-infra" class="toc-h3">VoIP Infrastructure: PoE and Voice VLANs</a>
+                <a href="#voice-qos" class="toc-h3">Quality of Service for Voice</a>
+                <a href="#remote-access" class="toc-h3">Remote Access</a>
+                <a href="#ha" class="toc-h2">High Availability and Recovery</a>
+                <a href="#ha-dr" class="toc-h3">High Availability and Disaster Recovery</a>
+                <a href="#rto-rpo" class="toc-h3">RTO and RPO</a>
+                <a href="#dr-sites" class="toc-h3">DR Sites: Cold, Warm, and Hot</a>
+                <a href="#backups" class="toc-h3">Backup Strategies</a>
+                <a href="#raid" class="toc-h3">RAID: Fault Tolerance for Disks</a>
+                <a href="#clustering" class="toc-h3">Clustering and Load Balancing</a>
+                <a href="#fhrp" class="toc-h3">FHRP: First Hop Redundancy Protocols</a>
+                <a href="#module-summary" class="toc-h2">Module Summary</a>
+            </nav>
+        </aside>
+
+        <main class="content">
+            <header class="chapter-header">
+                <span class="module-label">Module 7</span>
+                <h1>Applications &amp; Services</h1>
+                <p class="subtitle">TLS and time services, web and file protocols, email and VoIP, remote access, and
+                    high-availability design.</p>
+            </header>
+
+            <h2 id="introduction">Introduction</h2>
+
+            <p>Module 6 gave every device an address, a name resolver, and a transport protocol. The network now
+                <em>works</em>, but a working network is not yet a trustworthy one. Three questions remain: Is the
+                connection secure? Are all the clocks in agreement? And what happens to the data and the service when
+                something fails?</p>
+
+            <p>This module covers the <strong class="key-term">application-layer services</strong> that people actually
+                use (web, file sharing, email, voice) together with the supporting services that make them safe and
+                dependable: <strong class="key-term">TLS</strong> for encryption, <strong class="key-term">NTP</strong>
+                for time, and the <strong class="key-term">high-availability</strong> and <strong
+                    class="key-term">disaster-recovery</strong> designs that keep them running. The running example for
+                this module is a small business, Paddy&rsquo;s Pub, whose staff learn each of these lessons the hard
+                way.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart TB
+                    subgraph Sec["Security and time"]
+                    TLS["TLS<br />encryption and identity"]
+                    NTP["NTP<br />synchronized clocks"]
+                    end
+                    subgraph App["Applications"]
+                    WEB["Web: HTTP/HTTPS"]
+                    FILE["Files: FTP, SFTP, SMB"]
+                    MAIL["Email: SMTP, IMAP, POP3"]
+                    VOIP["Voice: SIP and RTP"]
+                    end
+                    subgraph HA["Resilience"]
+                    RAID["RAID and backups"]
+                    FHRP["Clustering and FHRP"]
+                    DR["DR sites, RTO and RPO"]
+                    end
+                    Sec --> App --> HA
+                </pre>
+                <p class="diagram-caption">Figure 1: Module 7 in one picture: secure the services, run the applications,
+                    and design for failure.</p>
+            </div>
+
+            <h3 id="review-module-6">Review from Module 6</h3>
+
+            <div class="review-section">
+                <p>Module 6 introduced TCP and UDP, DHCP, DNS, and the port numbers that identify services. This module
+                    relies on all of them: HTTPS is HTTP on TCP port 443, VoIP media runs over UDP, and every service
+                    here is found through DNS.</p>
+                <div class="callout callout-warning">
+                    <div class="callout-title">The New Problem</div>
+                    <p>We have connectivity, but is it secure? Is the time synchronized? Is the data backed up? What if
+                        the server fails?</p>
+                </div>
+            </div>
+
+            <h3 id="learning-outcomes">Learning Outcomes</h3>
+
+            <div class="learning-outcomes">
+                <p>After completing this module, you will be able to:</p>
+                <ul>
+                    <li>Explain how TLS provides encryption, authentication, and integrity, and describe the role of
+                        certificates and certificate authorities.</li>
+                    <li>Describe NTP, the stratum hierarchy, and why accurate time matters for logs, certificates, and
+                        authentication.</li>
+                    <li>Compare HTTP and HTTPS, and describe the differences among HTTP/1.1, HTTP/2, and HTTP/3.</li>
+                    <li>Compare FTP, FTPS, and SFTP, and explain active versus passive FTP.</li>
+                    <li>Explain SMB file sharing, the SMBv1 risk, and the difference between NAS and SAN storage.</li>
+                    <li>Describe email protocols (SMTP, POP3, IMAP) and the DNS-based controls SPF, DKIM, and DMARC.
+                    </li>
+                    <li>Describe VoIP components (SIP, RTP, codecs, PoE, voice VLANs) and the quality-of-service
+                        requirements of voice traffic.</li>
+                    <li>Describe common remote-access methods: SSH, remote desktop, and VPN.</li>
+                    <li>Compare RAID levels, backup strategies, DR site types, and FHRP protocols, and define RTO and
+                        RPO.</li>
+                </ul>
+            </div>
+
+            <div class="section-divider" id="security-time">
+                <h2>Security and Time Services</h2>
+            </div>
+
+            <h3 id="tls">TLS: Transport Layer Security</h3>
+
+            <p><strong class="key-term">TLS (Transport Layer Security)</strong> is a cryptographic protocol that wraps
+                an ordinary connection in a protected channel. It is what turns HTTP into HTTPS, SMTP into SMTPS, and
+                LDAP into LDAPS. TLS provides three protections at once:</p>
+
+            <ul>
+                <li><strong class="key-term">Encryption</strong> (confidentiality): eavesdroppers see only scrambled
+                    data.</li>
+                <li><strong class="key-term">Integrity</strong>: any change to the data in transit is detected.</li>
+                <li><strong class="key-term">Authentication</strong>: the client can verify it is really talking to the
+                    intended server.</li>
+            </ul>
+
+            <div class="callout callout-danger">
+                <div class="callout-title">SSL Is Obsolete</div>
+                <p>TLS replaced <strong>SSL</strong>, which is insecure and should be disabled everywhere. TLS 1.0 and
+                    1.1 are also deprecated. Use <strong>TLS 1.2 or 1.3</strong>. People still say &ldquo;SSL
+                    certificate&rdquo; out of habit, but the protocol in use should be TLS.</p>
+            </div>
+
+            <p>TLS combines two kinds of cryptography. <strong>Asymmetric</strong> (public-key) cryptography is slow but
+                lets two strangers agree on a secret safely, and it lets a server prove its identity.
+                <strong>Symmetric</strong> cryptography is fast, so once a shared secret exists, it encrypts the bulk of
+                the data. The handshake is the process of getting from the first to the second.</p>
+
+            <h3 id="tls-handshake">The TLS 1.3 Handshake</h3>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    sequenceDiagram
+                    participant C as Client (browser)
+                    participant S as Server
+                    C->>S: 1. Client Hello (supported ciphers, key share)
+                    S->>C: 2. Server Hello (chosen cipher, key share, certificate, Finished)
+                    C->>S: 3. Finished (keys agreed, certificate verified)
+                    Note over C,S: Encrypted application data in both directions
+                </pre>
+                <p class="diagram-caption">Figure 2: A simplified TLS 1.3 handshake. The client verifies the certificate
+                    during step 3 and both sides derive the same session keys.</p>
+            </div>
+
+            <ol>
+                <li><strong>Client Hello:</strong> the client lists the cipher suites it supports and sends its half of
+                    a key exchange.</li>
+                <li><strong>Server Hello:</strong> the server picks a cipher suite, sends its half of the key exchange,
+                    and presents its digital certificate.</li>
+                <li><strong>Key exchange and verification:</strong> both sides compute the same session keys. The client
+                    checks the certificate (is it trusted, current, and for this domain?).</li>
+                <li><strong>Finished:</strong> each side confirms the handshake was not tampered with. From here on,
+                    everything is encrypted.</li>
+            </ol>
+
+            <p>TLS 1.3 completes this in one round trip and uses ephemeral key exchange, which provides <em>forward
+                    secrecy</em>: recording today&rsquo;s traffic and stealing the server&rsquo;s private key later does
+                not reveal it. TLS 1.2 needs two round trips.</p>
+
+            <h3 id="certificates">Certificates and Trust</h3>
+
+            <p>A <strong class="key-term">digital certificate</strong> (X.509) binds an identity, such as the domain
+                name <code>www.paddys.com</code>, to a public key. Anyone can claim a name, so the binding is signed by
+                a <strong class="key-term">Certificate Authority (CA)</strong>, a third party the client already trusts.
+                Operating systems and browsers ship with a list of trusted root CAs. A server typically presents a
+                <em>chain</em>: its own certificate, signed by an intermediate CA, which is signed by a root CA in the
+                client&rsquo;s trust store.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart TB
+                    R["Root CA<br />(in the browser trust store)"] --> I["Intermediate CA"]
+                    I --> S["Server certificate<br />CN / SAN: www.paddys.com<br />Valid: 2025-2026"]
+                </pre>
+                <p class="diagram-caption">Figure 3: The chain of trust. The browser trusts the server because it trusts
+                    the root that signed the intermediate that signed the server certificate.</p>
+            </div>
+
+            <p>A browser accepts a certificate only if it checks out: the signature chain leads to a trusted root, the
+                current date falls inside the validity period, the name matches the site, and the certificate has not
+                been revoked. Free CAs such as <strong>Let&rsquo;s Encrypt</strong> automate issuance and renewal, which
+                is why most sites now use HTTPS.</p>
+
+            <div class="callout callout-warning">
+                <div class="callout-title">Self-Signed Certificates</div>
+                <p>A <strong>self-signed</strong> certificate is signed by its own key rather than by a CA, so clients
+                    have no reason to trust it and browsers show a warning. It is acceptable for internal testing and
+                    lab devices, but never for a public site. Analogy: a certificate is a contract, and you need a judge
+                    (the CA) to enforce it. Charlie&rsquo;s &ldquo;Bird Law&rdquo; is not recognized in court.</p>
+            </div>
+
+            <h3 id="ntp">NTP: Network Time Protocol</h3>
+
+            <p><strong class="key-term">NTP (Network Time Protocol)</strong> synchronizes clocks across a network using
+                <strong class="key-term">UDP port 123</strong>. Accurate time matters far more than it seems:</p>
+
+            <ul>
+                <li><strong>Logs:</strong> correlating events across routers, servers, and firewalls requires them to
+                    agree on when things happened (Module 8).</li>
+                <li><strong>Certificates:</strong> a certificate is only valid within a date range, so a clock that is
+                    wrong makes valid certificates look invalid.</li>
+                <li><strong>Authentication:</strong> Kerberos rejects tickets if clocks differ by more than a few
+                    minutes (Module 10).</li>
+                <li><strong>Backups and scheduling:</strong> jobs, expirations, and replication all depend on time.</li>
+            </ul>
+
+            <p>NTP organizes time sources in a hierarchy of <strong class="key-term">strata</strong>. <strong
+                    class="key-term">Stratum 0</strong> devices are the reference clocks themselves (atomic clocks, GPS
+                receivers). <strong class="key-term">Stratum 1</strong> servers connect directly to a stratum 0 source,
+                stratum 2 servers synchronize from stratum 1, and so on. A client one hop below its source is one
+                stratum higher. Stratum 15 is the lowest usable level, and <strong>stratum 16 means
+                    unsynchronized</strong>.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart TB
+                    S0["Stratum 0<br />Atomic clock / GPS"] --> S1["Stratum 1<br />Public time server"]
+                    S1 --> S2["Stratum 2<br />Internal NTP source<br />(core router or server)"]
+                    S2 --> S3["Stratum 3<br />Switches, servers, PCs"]
+                </pre>
+                <p class="diagram-caption">Figure 4: The NTP hierarchy. Stratum measures distance from the reference
+                    clock, not quality.</p>
+            </div>
+
+            <div class="callout callout-success">
+                <div class="callout-title">Best Practice: One Internal Time Source</div>
+                <p>Do not have every device query the internet. Configure the core router or one or two internal servers
+                    to query a public pool (for example <code>pool.ntp.org</code>), and point switches, servers, and
+                    workstations at them. This reduces traffic, gives the whole network one consistent time, and keeps
+                    working with limited internet access. DHCP option 42 can distribute the NTP server addresses.</p>
+            </div>
+
+            <pre><code># /etc/chrony.conf (Linux client)
+                    server 0.pool.ntp.org iburst
+                    server 1.pool.ntp.org iburst</code></pre>
+
+            <h3 id="ptp">Precision Time Protocol (PTP)</h3>
+
+            <p>NTP is accurate to milliseconds, which is sufficient for logs and certificates. Some applications need
+                much better. <strong class="key-term">PTP (IEEE 1588)</strong> reaches microsecond or even nanosecond
+                accuracy, typically with hardware timestamping in network devices. Uses include 5G cellular
+                synchronization, high-frequency financial trading, industrial automation, and broadcast production. In a
+                live musical, the lights and the audio must align perfectly, and being off by one millisecond ruins the
+                show.</p>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; The Gang&rsquo;s POS System Fails</div>
+                <p>Paddy&rsquo;s point-of-sale system is rejecting credit cards with the error <em>&ldquo;Certificate
+                        not yet valid.&rdquo;</em></p>
+                <ul>
+                    <li>Current date: June 1, 2025</li>
+                    <li>System date: Jan 15, 1970 (Mac unplugged the machine and its clock reset)</li>
+                    <li>Certificate valid from: Jan 1, 2024</li>
+                </ul>
+                <p>&ldquo;The computer thinks the internet hasn&rsquo;t been invented yet!&rdquo; &mdash; Charlie</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>Why does the wrong date break TLS?</li>
+                    <li>What protocol is missing?</li>
+                    <li>How do we fix it permanently?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; The Gang&rsquo;s POS System Fails</div>
+                <ol>
+                    <li><strong>Validity:</strong> the system believes it is 1970, so a certificate valid from 2024 is
+                        &ldquo;from the future&rdquo; and is rejected.</li>
+                    <li><strong>Protocol:</strong> NTP. The device has no way to correct its clock.</li>
+                    <li><strong>Fix:</strong> configure the POS to synchronize with an NTP source (for example
+                        <code>server 0.pool.ntp.org iburst</code>). Lesson: if time is broken, security is broken,
+                        because logs, authentication, and certificates all fail.</li>
+                </ol>
+            </div>
+
+            <div class="section-divider" id="web-file">
+                <h2>Web and File Services</h2>
+            </div>
+
+            <h3 id="http">HTTP: Hypertext Transfer Protocol</h3>
+
+            <p><strong class="key-term">HTTP</strong> is the language web browsers and servers use. It follows a simple
+                request/response model over <strong class="key-term">TCP port 80</strong>. The client sends a request
+                line with a method and path, plus headers, and the server replies with a status code and the content.
+            </p>
+
+            <pre><code>GET /menu.html HTTP/1.1
+                    Host: www.paddyspub.com
+
+                    HTTP/1.1 200 OK
+                    Content-Type: text/html
+
+                    &lt;html&gt;&lt;body&gt;&lt;h1&gt;Wolf Cola&lt;/h1&gt;...</code></pre>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Status code</th>
+                        <th>Meaning</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>200 OK</td>
+                        <td>Request succeeded</td>
+                    </tr>
+                    <tr>
+                        <td>301 / 302</td>
+                        <td>Redirect (permanent / temporary)</td>
+                    </tr>
+                    <tr>
+                        <td>403 Forbidden</td>
+                        <td>Server understood but refuses access</td>
+                    </tr>
+                    <tr>
+                        <td>404 Not Found</td>
+                        <td>The resource does not exist</td>
+                    </tr>
+                    <tr>
+                        <td>500 Internal Server Error</td>
+                        <td>The server failed while handling the request</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>HTTP is <strong>cleartext</strong>. Like shouting across a bar, anyone who can see the traffic can read
+                it, including usernames, passwords, and cookies. Anyone between the client and the server (on the same
+                Wi-Fi network, or at any router along the path) can read or modify the conversation.</p>
+
+            <h3 id="https">HTTPS: HTTP over TLS</h3>
+
+            <p><strong class="key-term">HTTPS</strong> is HTTP carried inside a TLS tunnel on <strong
+                    class="key-term">TCP port 443</strong>. The request and response are encrypted, so an observer sees
+                only that a connection exists, the server&rsquo;s name and address, and the amount of data, not the
+                content. <strong class="key-term">HSTS (HTTP Strict Transport Security)</strong> is a header that tells
+                browsers, &ldquo;never talk to me on port 80 again; use port 443 only,&rdquo; which prevents downgrade
+                attacks.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    B["Browser"] -->|"HTTP port 80: readable by anyone"| S1["Web server"]
+                    B2["Browser"] ==>|"HTTPS port 443: encrypted TLS tunnel"| S2["Web server"]
+                </pre>
+                <p class="diagram-caption">Figure 5: The same request over HTTP and over HTTPS. Only the second is
+                    protected from eavesdropping and tampering.</p>
+            </div>
+
+            <h3 id="http-versions">HTTP Versions</h3>
+
+            <p>The web grew heavier (images, scripts, video), so the protocol kept evolving to load pages faster.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Version</th>
+                        <th>Year</th>
+                        <th>Key idea</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>HTTP/1.1</td>
+                        <td>1997</td>
+                        <td>One request at a time per connection (browsers open several connections to compensate). Like
+                            carrying drinks on a tray, one at a time.</td>
+                    </tr>
+                    <tr>
+                        <td>HTTP/2</td>
+                        <td>2015</td>
+                        <td><strong>Multiplexing:</strong> many requests and responses share one TCP connection at once,
+                            with header compression.</td>
+                    </tr>
+                    <tr>
+                        <td>HTTP/3</td>
+                        <td>2022</td>
+                        <td>Runs over <strong>QUIC</strong> on UDP port 443. It avoids TCP&rsquo;s head-of-line
+                            blocking, builds in TLS 1.3, and can reconnect quickly.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; Charlie&rsquo;s Rat Removal Website</div>
+                <p>Charlie launches <code>charliesratremoval.com</code> on port 80 and collects credit card payments. It
+                    works fine when he tests it locally, but customers see a red <strong>&ldquo;NOT
+                        SECURE&rdquo;</strong> warning, and Frank intercepts credit card numbers in cleartext with
+                    Wireshark.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>Why was Frank able to steal the data?</li>
+                    <li>What port and protocol must Charlie enable?</li>
+                    <li>What does Charlie need to install?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; Charlie&rsquo;s Rat Removal Website</div>
+                <ol>
+                    <li><strong>Vulnerability:</strong> HTTP on port 80 sends data in cleartext.</li>
+                    <li><strong>Fix:</strong> enable HTTPS on port 443 (and redirect port 80 to it).</li>
+                    <li><strong>Requirement:</strong> a TLS certificate from a trusted CA, for example from Let&rsquo;s
+                        Encrypt using <code>sudo apt install certbot</code> and <code>sudo certbot --apache</code>. When
+                        Frank captures traffic again, he sees only encrypted data.</li>
+                </ol>
+            </div>
+
+            <h3 id="ftp">FTP: File Transfer Protocol</h3>
+
+            <p><strong class="key-term">FTP</strong> is an older protocol designed specifically for uploading and
+                downloading files. It uses two separate connections: <strong class="key-term">port 21</strong> carries
+                commands (log in, list files), and the actual data moves over a separate data connection (traditionally
+                <strong class="key-term">port 20</strong>). The control channel sends <strong>usernames and passwords in
+                    cleartext</strong>, so anyone sniffing the network sees them.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    sequenceDiagram
+                    participant C as FTP client
+                    participant S as FTP server
+                    Note over C,S: Active mode
+                    C->>S: Control connection to port 21
+                    C->>S: PORT command (client address and port)
+                    S->>C: Server opens data connection from port 20 back to the client
+                    Note over C,S: Passive mode (PASV)
+                    C->>S: Control connection to port 21
+                    C->>S: PASV command
+                    S->>C: Server replies with a high port to use
+                    C->>S: Client opens data connection to that port
+                </pre>
+                <p class="diagram-caption">Figure 6: In active mode the server connects back to the client, which
+                    firewalls usually block. In passive mode the client makes both connections.</p>
+            </div>
+
+            <p><strong>Passive mode</strong> works with firewalls and NAT because the client initiates both connections.
+                Active mode fails whenever the client sits behind a firewall that does not allow inbound connections.
+            </p>
+
+            <h3 id="sftp-ftps">Secure File Transfer: SFTP and FTPS</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>SFTP (SSH File Transfer Protocol)</th>
+                        <th>FTPS (FTP over TLS)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Basis</td>
+                        <td>A file transfer subsystem inside an SSH session. It is not FTP with encryption added.</td>
+                        <td>Standard FTP wrapped in TLS, using certificates.</td>
+                    </tr>
+                    <tr>
+                        <td>Ports</td>
+                        <td><strong>TCP 22</strong> (same as SSH)</td>
+                        <td>21 (explicit TLS) or 990 (implicit), plus data ports (989 or a passive range)</td>
+                    </tr>
+                    <tr>
+                        <td>Firewall</td>
+                        <td>Easy: one port</td>
+                        <td>Harder: multiple ports, and encrypted control traffic prevents some firewalls from tracking
+                            data connections</td>
+                    </tr>
+                    <tr>
+                        <td>Authentication</td>
+                        <td>Passwords or SSH keys</td>
+                        <td>Passwords, optionally client certificates</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout callout-info">
+                <div class="callout-title">Exam Tip</div>
+                <p>If you see <strong>SFTP</strong>, think <strong>SSH (port 22)</strong>. If you see
+                    <strong>FTPS</strong>, think <strong>SSL/TLS certificates</strong>. A third similar name,
+                    <strong>TFTP</strong> (UDP 69), is a bare-bones, unauthenticated protocol used for network booting
+                    and device configuration only.</p>
+            </div>
+
+            <h3 id="smb">SMB: Server Message Block</h3>
+
+            <p><strong class="key-term">SMB</strong> is the protocol behind Windows file and printer sharing. When you
+                open a shared folder such as <code>\\PaddysServer\Schemes</code> or map it to a drive letter like
+                <code>Z:</code>, you are using SMB on <strong class="key-term">TCP port 445</strong>. Linux and macOS
+                support SMB as well (Samba on Linux). The older name CIFS refers to an early, obsolete dialect of SMB.
+            </p>
+
+            <div class="callout callout-danger">
+                <div class="callout-title">Security Warning: SMBv1</div>
+                <p>SMB version 1 is extremely dangerous. It contains the <strong>EternalBlue</strong> vulnerability that
+                    let the <strong>WannaCry</strong> ransomware spread worldwide in 2017. Disable SMBv1 on every
+                    system. Modern versions (SMB 2 and 3) are faster and SMB 3 adds encryption. Never expose port 445 to
+                    the internet.</p>
+            </div>
+
+            <h3 id="nas-san">Storage: NAS vs. SAN</h3>
+
+            <p>When a server&rsquo;s disks fill up, organizations add dedicated storage on the network. The two main
+                approaches differ in what they present to the server.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>NAS (Network Attached Storage)</th>
+                        <th>SAN (Storage Area Network)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Access level</td>
+                        <td><strong>File level:</strong> shares folders and files</td>
+                        <td><strong>Block level:</strong> presents raw disk space (LUNs) that the server formats itself
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Protocols</td>
+                        <td>SMB, NFS (over the normal Ethernet network)</td>
+                        <td>Fibre Channel, or iSCSI over a dedicated Ethernet network</td>
+                    </tr>
+                    <tr>
+                        <td>Looks like</td>
+                        <td>A digital filing cabinet everyone can open</td>
+                        <td>A local hard drive attached by a very long cable</td>
+                    </tr>
+                    <tr>
+                        <td>Best for</td>
+                        <td>Office documents, home directories, backups</td>
+                        <td>Databases and virtual machine storage needing high speed and low latency</td>
+                    </tr>
+                    <tr>
+                        <td>Cost</td>
+                        <td>Lower; plugs into an ordinary switch</td>
+                        <td>Higher; specialized switches and adapters</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>In the Paddy&rsquo;s example, Dennis buys a NAS, plugs it into the pub&rsquo;s switch, creates a shared
+                folder, and sets permissions so only he can delete files. He configures the NAS with RAID 1 (mirroring,
+                covered later in this module) so that one failed drive does not lose the data. &ldquo;Two is one, and
+                one is none.&rdquo;</p>
+
+            <h3 id="databases">Databases</h3>
+
+            <div class="columns">
+                <div class="callout callout-info">
+                    <div class="callout-title">SQL (Relational)</div>
+                    <p>Structured tables with strict schemas, like a spreadsheet with rules. Best for financial records
+                        and inventory.</p>
+                    <ul>
+                        <li>MySQL / MariaDB: TCP 3306</li>
+                        <li>PostgreSQL: TCP 5432</li>
+                        <li>Microsoft SQL Server: TCP 1433</li>
+                    </ul>
+                    <pre style="font-size:0.88rem;">SELECT * FROM Taxes WHERE Paid = 'False';</pre>
+                </div>
+                <div class="callout callout-success">
+                    <div class="callout-title">NoSQL (Non-relational)</div>
+                    <p>Flexible, unstructured or semi-structured data. Best for social media posts, caching, and rapidly
+                        changing data.</p>
+                    <ul>
+                        <li>MongoDB: TCP 27017</li>
+                        <li>Redis: TCP 6379</li>
+                    </ul>
+                    <p>Fast and flexible, with fewer guarantees about relationships between records.</p>
+                </div>
+            </div>
+
+            <div class="callout callout-danger">
+                <div class="callout-title">Security</div>
+                <p>Never expose a database port to the internet. Automated scanners find open database ports within
+                    minutes and brute-force the password. Keep databases behind the firewall (ideally in an internal
+                    zone, as Module 11 explains) and allow only the application servers that need them.</p>
+            </div>
+
+            <div class="section-divider" id="email-voice">
+                <h2>Email, Voice, and Remote Access</h2>
+            </div>
+
+            <h3 id="email-arch">Email Architecture</h3>
+
+            <p>Email involves several cooperating roles. A <strong>Mail User Agent (MUA)</strong> is the client the
+                person uses (Outlook, Thunderbird, a phone app). A <strong>Mail Transfer Agent (MTA)</strong> is an SMTP
+                server that moves mail between servers. A <strong>Mail Delivery Agent (MDA)</strong> places mail into
+                the recipient&rsquo;s mailbox, where an IMAP or POP3 server lets the user read it.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    U1["Sender's MUA<br />(Outlook)"] -->|"SMTP 587"| M1["Sender's MTA"]
+                    M1 -->|"SMTP 25<br />(found via MX record)"| M2["Recipient's MTA"]
+                    M2 --> D["MDA<br />mailbox"]
+                    D -->|"IMAP 993 or POP3 995"| U2["Recipient's MUA"]
+                </pre>
+                <p class="diagram-caption">Figure 7: The path of an email. SMTP pushes mail along; IMAP or POP3 lets the
+                    recipient pull it.</p>
+            </div>
+
+            <h3 id="smtp">SMTP: Sending Mail</h3>
+
+            <p><strong class="key-term">SMTP (Simple Mail Transfer Protocol)</strong> is a <em>push</em> protocol for
+                sending and relaying mail. The sending server finds the destination by looking up the recipient
+                domain&rsquo;s MX record in DNS (Module 6). A short SMTP conversation looks like this:</p>
+
+            <pre><code>S: 220 paddys.com ESMTP
+                    C: HELO google.com
+                    S: 250 Hello
+                    C: MAIL FROM: &lt;dee@paddys.com&gt;
+                    C: RCPT TO: &lt;waitress@coffee.com&gt;
+                    C: DATA
+                    C: Subject: Bird
+                    C: .
+                    S: 250 Ok: queued</code></pre>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Port</th>
+                        <th>Use</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>25</td>
+                        <td>Server-to-server mail transfer</td>
+                        <td>Not for ordinary clients; many ISPs block outbound port 25 from consumer networks.</td>
+                    </tr>
+                    <tr>
+                        <td>587</td>
+                        <td>Client submission (the standard)</td>
+                        <td>Authenticated, secured with STARTTLS.</td>
+                    </tr>
+                    <tr>
+                        <td>465</td>
+                        <td>SMTP over implicit TLS</td>
+                        <td>Older standards deprecated it, but RFC 8314 (2018) re-endorsed it. Many providers support
+                            both 465 and 587.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3 id="imap-pop3">Receiving Mail: IMAP vs. POP3</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>IMAP</th>
+                        <th>POP3</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Ports</td>
+                        <td>143 (STARTTLS) / <strong>993</strong> (TLS)</td>
+                        <td>110 (STARTTLS) / <strong>995</strong> (TLS)</td>
+                    </tr>
+                    <tr>
+                        <td>Where mail lives</td>
+                        <td>Stays on the server; clients show a synchronized view</td>
+                        <td>Downloaded to one device, usually deleted from the server</td>
+                    </tr>
+                    <tr>
+                        <td>Best for</td>
+                        <td>Several devices (phone, laptop, webmail), as Dee uses</td>
+                        <td>A single computer, as Frank uses, with limited server storage</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3 id="spf-dkim-dmarc">Fighting Spoofed Email: SPF, DKIM, and DMARC</h3>
+
+            <p>Plain SMTP lets anyone claim any sender address. Three DNS-based controls let receiving servers check
+                whether a message really came from the domain it claims:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Control</th>
+                        <th>What it does</th>
+                        <th>How it is published</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>SPF</strong> (Sender Policy Framework)</td>
+                        <td>Lists which servers may send mail for the domain</td>
+                        <td>A TXT record such as <code>v=spf1 include:_spf.google.com -all</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>DKIM</strong> (DomainKeys Identified Mail)</td>
+                        <td>Signs each message with a private key; the receiver verifies it using a public key</td>
+                        <td>A TXT record that holds the public key</td>
+                    </tr>
+                    <tr>
+                        <td><strong>DMARC</strong></td>
+                        <td>Tells receivers what to do when SPF/DKIM fail (none, quarantine, reject) and where to send
+                            reports</td>
+                        <td>A TXT record at <code>_dmarc.example.com</code></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3 id="voip">VoIP: Voice over IP</h3>
+
+            <p><strong class="key-term">VoIP</strong> carries voice as packets on an IP network instead of over the
+                traditional telephone network. Endpoints are <strong class="key-term">hard phones</strong> (desk phones)
+                or <strong class="key-term">softphones</strong> (apps such as Teams). <strong class="key-term">Unified
+                    communications</strong> combines voice, video, and chat. Voice is digitized and compressed by a
+                <strong class="key-term">codec</strong>:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Codec</th>
+                        <th>Bandwidth per call</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>G.711</td>
+                        <td>64 kbps</td>
+                        <td>Uncompressed, high quality, the common default</td>
+                    </tr>
+                    <tr>
+                        <td>G.729</td>
+                        <td>8 kbps</td>
+                        <td>Heavily compressed, saves bandwidth, slightly lower quality</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>VoIP needs two kinds of protocol, one to set up the call and one to carry the audio:</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    sequenceDiagram
+                    participant A as Phone A
+                    participant P as SIP server
+                    participant B as Phone B
+                    A->>P: INVITE (call B)
+                    P->>B: INVITE
+                    B->>P: 180 Ringing
+                    P->>A: 180 Ringing
+                    B->>P: 200 OK (answered)
+                    P->>A: 200 OK
+                    A->>B: RTP audio (UDP, direct)
+                    B->>A: RTP audio (UDP, direct)
+                    A->>P: BYE (hang up)
+                </pre>
+                <p class="diagram-caption">Figure 8: SIP sets up and tears down the call; RTP carries the audio directly
+                    between the phones.</p>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Protocol</th>
+                        <th>Role</th>
+                        <th>Port / transport</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>SIP</strong> (Session Initiation Protocol)</td>
+                        <td>Signaling: dialing, ringing, answering, hanging up</td>
+                        <td>5060 (UDP or TCP), 5061 (TLS)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>RTP</strong> (Real-time Transport Protocol)</td>
+                        <td>Media: the actual audio and video streams</td>
+                        <td>UDP, a wide range of high ports</td>
+                    </tr>
+                    <tr>
+                        <td><strong>H.323</strong></td>
+                        <td>An older signaling suite, still found in some conferencing equipment</td>
+                        <td>TCP 1720</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3 id="voip-infra">VoIP Infrastructure: PoE and Voice VLANs</h3>
+
+            <p><strong class="key-term">PoE (Power over Ethernet)</strong> sends power down the same cable as data, so a
+                phone, camera, or access point needs only one cable. 802.3af supplies up to 15.4 W per port, 802.3at
+                (PoE+) up to 30 W, and 802.3bt (PoE++) up to 60 or 90 W. The switch&rsquo;s total PoE budget limits how
+                many devices it can power.</p>
+
+            <p>Phones are usually placed on a dedicated <strong>voice VLAN</strong> (for example VLAN 20) while PCs use
+                a data VLAN (VLAN 10). A desk phone with a built-in switch port lets the PC plug into the phone, and the
+                switch separates the two traffic types by VLAN. This improves both security (Module 5) and quality of
+                service.</p>
+
+            <h3 id="voice-qos">Quality of Service for Voice</h3>
+
+            <p>Voice is sensitive to <strong class="key-term">latency</strong> (delay), <strong
+                    class="key-term">jitter</strong> (variation in delay), and <strong class="key-term">packet
+                    loss</strong>. As a rule of thumb, one-way delay should stay under about 150 ms, jitter under about
+                30 ms, and loss under 1%. When a link is congested, packets wait in buffers, and voice quality
+                collapses. The fix is <strong class="key-term">QoS (Quality of Service)</strong>: mark voice packets
+                with DSCP value <strong>EF (46)</strong> and give them strict priority queuing ahead of best-effort
+                traffic. Module 8 covers QoS mechanisms in detail.</p>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; Dee Sounds Like a Robot</div>
+                <p>The gang installs a cheap VoIP system to sell &ldquo;Wolf Cola.&rdquo; The IP phones are plugged into
+                    the same switch as Mac&rsquo;s gaming PC. When Mac downloads game updates, Dee&rsquo;s sales calls
+                    start stuttering and dropping. Frank demands a fix.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>What network phenomenon is causing the stuttering?</li>
+                    <li>Why does Mac&rsquo;s download affect the phones?</li>
+                    <li>What technology allows voice to skip the line?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; Dee Sounds Like a Robot</div>
+                <ol>
+                    <li><strong>Jitter</strong> (variation in latency). Real-time voice cannot tolerate uneven delays.
+                    </li>
+                    <li><strong>Congestion.</strong> The download fills the bandwidth pipe, so voice packets wait in the
+                        buffer behind game data.</li>
+                    <li><strong>QoS.</strong> Put voice on its own VLAN, mark it DSCP EF (46), and give it strict
+                        priority over best-effort traffic such as game downloads.</li>
+                </ol>
+            </div>
+
+            <h3 id="remote-access">Remote Access</h3>
+
+            <p>Administrators and users often need to reach systems from somewhere else. The common methods differ in
+                what they provide and how they should be protected.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Method</th>
+                        <th>Port</th>
+                        <th>What it provides</th>
+                        <th>Security notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>SSH</strong></td>
+                        <td>TCP 22</td>
+                        <td>Encrypted command-line access, file transfer (SFTP), and port forwarding</td>
+                        <td>Replaces Telnet. Prefer key-based authentication and disable root login.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>RDP</strong> (Remote Desktop)</td>
+                        <td>TCP 3389</td>
+                        <td>Full graphical Windows desktop</td>
+                        <td>Never expose directly to the internet; put it behind a VPN or gateway and require MFA.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>VPN</strong> (client-to-site)</td>
+                        <td>Varies (IPsec: UDP 500/4500; SSL VPN: TCP 443; WireGuard: UDP)</td>
+                        <td>An encrypted tunnel that makes a remote laptop part of the internal network</td>
+                        <td>Combine with MFA and limit what a VPN user can reach.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>VPN</strong> (site-to-site)</td>
+                        <td>Varies</td>
+                        <td>Permanently joins two office networks over the internet</td>
+                        <td>Configured on the edge routers or firewalls.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Jump host / bastion</strong></td>
+                        <td>TCP 22 or 3389</td>
+                        <td>A hardened, monitored server that is the single entry point to an internal network</td>
+                        <td>Log every session and keep it patched.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="section-divider" id="ha">
+                <h2>High Availability and Recovery</h2>
+            </div>
+
+            <h3 id="ha-dr">High Availability and Disaster Recovery</h3>
+
+            <p><strong class="key-term">High availability (HA)</strong> means designing systems with enough redundancy
+                that a component failure does not cause an outage. <strong class="key-term">Disaster recovery
+                    (DR)</strong> is the plan for restoring service after a major failure, such as a fire, flood, or
+                ransomware attack. HA keeps you running through ordinary failures; DR gets you back after the failures
+                HA could not absorb. Both rest on eliminating <strong class="key-term">single points of failure
+                    (SPOFs)</strong>.</p>
+
+            <p>Availability is measured as a percentage of uptime, often called the &ldquo;nines.&rdquo; Each extra nine
+                is dramatically more expensive:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Availability</th>
+                        <th>Downtime per year</th>
+                        <th>Typical meaning</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>99%</td>
+                        <td>3.65 days</td>
+                        <td>Acceptable for a non-critical internal tool</td>
+                    </tr>
+                    <tr>
+                        <td>99.9% (&ldquo;three nines&rdquo;)</td>
+                        <td>8.76 hours</td>
+                        <td>Common for business applications</td>
+                    </tr>
+                    <tr>
+                        <td>99.99% (&ldquo;four nines&rdquo;)</td>
+                        <td>52.6 minutes</td>
+                        <td>Important production services</td>
+                    </tr>
+                    <tr>
+                        <td>99.999% (&ldquo;five nines&rdquo;)</td>
+                        <td>5.26 minutes</td>
+                        <td>Telecom and critical infrastructure; requires redundant everything</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3 id="rto-rpo">RTO and RPO</h3>
+
+            <p>When a server crashes, two clocks start ticking. Disaster recovery planning sets a target for each:</p>
+
+            <div class="columns">
+                <div class="callout callout-info">
+                    <div class="callout-title">RPO: Recovery Point Objective</div>
+                    <p><strong>Data-loss tolerance.</strong> How far back in time can we go? If the last backup was 24
+                        hours ago, we lose up to 24 hours of data. Frank says, &ldquo;Zero!&rdquo;</p>
+                    <p>Driven by <em>backup or replication frequency</em>.</p>
+                </div>
+                <div class="callout callout-warning">
+                    <div class="callout-title">RTO: Recovery Time Objective</div>
+                    <p><strong>Downtime tolerance.</strong> How long can we be down? It includes the time to detect,
+                        repair, and restore. Frank says, &ldquo;Now!&rdquo;</p>
+                    <p>Driven by <em>how fast the failover or restore can run</em>.</p>
+                </div>
+            </div>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    B["Last good backup"] -->|"RPO: data loss window"| X["CRASH"]
+                    X -->|"RTO: downtime window"| R["Service restored"]
+                </pre>
+                <p class="diagram-caption">Figure 9: RPO is measured backward from the failure; RTO is measured forward
+                    to recovery.</p>
+            </div>
+
+            <h3 id="dr-sites">DR Sites: Cold, Warm, and Hot</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Site type</th>
+                        <th>Description</th>
+                        <th>Recovery time</th>
+                        <th>Cost</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Cold site</strong> (&ldquo;empty warehouse&rdquo;)</td>
+                        <td>Space with power and network connectivity only. No equipment is installed.</td>
+                        <td>Days to weeks (buy, install, restore)</td>
+                        <td>Lowest</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Warm site</strong> (&ldquo;storage unit&rdquo;)</td>
+                        <td>Racks and some equipment are ready, but data must be restored from backup.</td>
+                        <td>Hours to days</td>
+                        <td>Medium</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Hot site</strong> (&ldquo;the franchise&rdquo;)</td>
+                        <td>A full, live mirror of production with data continuously replicated.</td>
+                        <td>Minutes or seconds (near-instant failover)</td>
+                        <td>Highest</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3 id="backups">Backup Strategies</h3>
+
+            <p>A <strong>full</strong> backup copies everything. An <strong>incremental</strong> backup copies only what
+                changed since the <em>last backup of any type</em>. A <strong>differential</strong> backup copies
+                everything changed since the <em>last full backup</em>.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Backup size and speed</th>
+                        <th>Restore needs</th>
+                        <th>Trade-off</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Full</td>
+                        <td>Largest and slowest</td>
+                        <td>The latest full backup only</td>
+                        <td>Simplest restore, heaviest backup</td>
+                    </tr>
+                    <tr>
+                        <td>Incremental</td>
+                        <td>Smallest and fastest</td>
+                        <td>Last full plus <em>every</em> incremental since</td>
+                        <td>Light backups, slower and more fragile restore</td>
+                    </tr>
+                    <tr>
+                        <td>Differential</td>
+                        <td>Grows each day until the next full</td>
+                        <td>Last full plus the <em>latest</em> differential</td>
+                        <td>A middle path</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>Backups also need an <strong>offsite</strong> copy (or replication to another site or cloud) so that a
+                disaster that destroys the building does not destroy the backups. An untested backup is only a hope:
+                periodically restore from backup to prove that it works.</p>
+
+            <h3 id="raid">RAID: Fault Tolerance for Disks</h3>
+
+            <p><strong class="key-term">RAID (Redundant Array of Independent Disks)</strong> combines several physical
+                drives into one logical volume for performance, redundancy, or both. It protects against <em>drive
+                    failure</em>, not against deletion, corruption, or ransomware, so <strong>RAID is not a
+                    backup</strong>.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Level</th>
+                        <th>Technique</th>
+                        <th>Minimum disks</th>
+                        <th>Fault tolerance</th>
+                        <th>Usable capacity</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>RAID 0</strong></td>
+                        <td>Striping (data split across disks)</td>
+                        <td>2</td>
+                        <td>None. One failure loses everything.</td>
+                        <td>100%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>RAID 1</strong></td>
+                        <td>Mirroring (identical copy)</td>
+                        <td>2</td>
+                        <td>One disk</td>
+                        <td>50%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>RAID 5</strong></td>
+                        <td>Striping with distributed parity</td>
+                        <td>3</td>
+                        <td>One disk</td>
+                        <td>(n&minus;1) disks</td>
+                    </tr>
+                    <tr>
+                        <td><strong>RAID 6</strong></td>
+                        <td>Striping with double parity</td>
+                        <td>4</td>
+                        <td>Two disks</td>
+                        <td>(n&minus;2) disks</td>
+                    </tr>
+                    <tr>
+                        <td><strong>RAID 10</strong> (1+0)</td>
+                        <td>Mirrored pairs, then striped</td>
+                        <td>4</td>
+                        <td>One disk per mirrored pair (often more)</td>
+                        <td>50%</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    subgraph R1["RAID 1: Mirror"]
+                    A1["Disk 1<br />A B C"] --- A2["Disk 2<br />A B C"]
+                    end
+                    subgraph R5["RAID 5: Parity"]
+                    B1["Disk 1<br />A1 B1 Parity"] --- B2["Disk 2<br />A2 Parity C1"] --- B3["Disk 3<br />Parity B2 C2"]
+                    end
+                </pre>
+                <p class="diagram-caption">Figure 10: RAID 1 keeps a full copy on each disk. RAID 5 spreads data and
+                    parity over three or more disks; any one disk can be rebuilt from the others.</p>
+            </div>
+
+            <div class="callout callout-info">
+                <div class="callout-title">Choosing a Level</div>
+                <p>RAID 0 for speed where data loss is acceptable. RAID 1 for simple protection of a small system. RAID
+                    5 for capacity-efficient protection of read-heavy data. RAID 6 for large arrays where a second
+                    failure during rebuild is a real risk. RAID 10 for databases that need both speed and redundancy.
+                </p>
+            </div>
+
+            <h3 id="clustering">Clustering and Load Balancing</h3>
+
+            <p>A <strong class="key-term">cluster</strong> is a group of servers that work together so that if one
+                fails, the others continue the service. In an <strong class="key-term">active-passive</strong> cluster,
+                a standby server monitors the primary through a heartbeat and takes over if the primary stops
+                responding. In an <strong class="key-term">active-active</strong> cluster, all servers handle traffic at
+                once, usually behind a load balancer, so capacity and redundancy come together.</p>
+
+            <h3 id="fhrp">FHRP: First Hop Redundancy Protocols</h3>
+
+            <p>Hosts are configured with one default gateway address. If that router fails, every host on the subnet
+                loses connectivity beyond it, even if a second router exists. A <strong>First Hop Redundancy
+                    Protocol</strong> solves this by letting two or more routers share a <strong>virtual IP
+                    address</strong> (and virtual MAC address) that hosts use as the gateway. One router is active; if
+                it fails, the standby takes over the same address within seconds, with no change on the hosts.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart TB
+                    H["Hosts<br />Gateway = 10.1.1.1 (virtual IP)"] --> V(("Virtual IP 10.1.1.1"))
+                    V --> R1["Router 1<br />10.1.1.2<br />ACTIVE"]
+                    V --> R2["Router 2<br />10.1.1.3<br />STANDBY"]
+                    R1 --> I["Internet"]
+                    R2 -.-> I
+                </pre>
+                <p class="diagram-caption">Figure 11: Two routers share one virtual gateway address. If Router 1 fails,
+                    Router 2 becomes active.</p>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Protocol</th>
+                        <th>Standard</th>
+                        <th>Roles</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>HSRP</strong></td>
+                        <td>Cisco proprietary</td>
+                        <td>Active / Standby</td>
+                        <td>The classic Cisco solution</td>
+                    </tr>
+                    <tr>
+                        <td><strong>VRRP</strong></td>
+                        <td>Open standard</td>
+                        <td>Master / Backup</td>
+                        <td>Works across vendors</td>
+                    </tr>
+                    <tr>
+                        <td><strong>GLBP</strong></td>
+                        <td>Cisco proprietary</td>
+                        <td>Active virtual gateway plus forwarders</td>
+                        <td>Adds load balancing across several routers</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; Frank&rsquo;s &ldquo;Foolproof&rdquo; Plan</div>
+                <p>Frank demands <strong>99.999% availability</strong> for his gambling ring. Current setup: a single
+                    consumer router, and Charlie manually backing up files to a USB stick &ldquo;when he
+                    remembers.&rdquo; Frank&rsquo;s budget is $50.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>Is &ldquo;five nines&rdquo; realistic?</li>
+                    <li>Identify the single points of failure.</li>
+                    <li>Suggest a realistic fix.</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; Frank&rsquo;s &ldquo;Foolproof&rdquo; Plan</div>
+                <ol>
+                    <li><strong>Reality check:</strong> 99.999% costs thousands of dollars (redundant ISPs, generators,
+                        clustered hardware). It is not achievable on $50.</li>
+                    <li><strong>SPOFs:</strong> the router, the power, and Charlie. The one-person manual backup process
+                        is a single point of failure.</li>
+                    <li><strong>Realistic fix:</strong> buy a UPS (battery backup) for power outages and automate
+                        backups to the cloud so they no longer depend on Charlie&rsquo;s memory. Agree on a more modest
+                        RTO and RPO that the budget can meet.</li>
+                </ol>
+            </div>
+
+            <div class="section-divider">
+                <h2>Module Summary</h2>
+            </div>
+
+            <div class="module-summary" id="module-summary">
+                <h2>Module 7 Summary</h2>
+                <div class="columns">
+                    <div>
+                        <h3 style="margin-top:0;">Security and Time</h3>
+                        <ul>
+                            <li>TLS provides encryption, integrity, and authentication. Use TLS 1.2 or 1.3; SSL is
+                                obsolete.</li>
+                            <li>Certificates bind identity to a key through a CA chain of trust. Self-signed
+                                certificates are for testing only.</li>
+                            <li>NTP (UDP 123) synchronizes clocks by stratum (0 reference, 16 unsynchronized). Bad time
+                                breaks logs, certificates, and authentication.</li>
+                        </ul>
+                        <h3>Web and Files</h3>
+                        <ul>
+                            <li>HTTP (80) is cleartext; HTTPS (443) is HTTP over TLS. HTTP/2 multiplexes; HTTP/3 uses
+                                QUIC over UDP.</li>
+                            <li>FTP (20/21) is cleartext. SFTP (22, SSH) is the recommended secure option; FTPS wraps
+                                FTP in TLS.</li>
+                            <li>SMB (445) is Windows file sharing. Disable SMBv1.</li>
+                            <li>NAS is file-level; SAN is block-level.</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 style="margin-top:0;">Email and Voice</h3>
+                        <ul>
+                            <li>SMTP sends (25 server-to-server, 587 clients); IMAP syncs (143/993); POP3 downloads
+                                (110/995).</li>
+                            <li>SPF, DKIM, and DMARC protect against spoofing.</li>
+                            <li>VoIP uses SIP (5060/5061) to signal and RTP over UDP for media. Use voice VLANs, PoE,
+                                and QoS (DSCP EF 46).</li>
+                        </ul>
+                        <h3>Availability and Recovery</h3>
+                        <ul>
+                            <li>RTO is acceptable downtime; RPO is acceptable data loss.</li>
+                            <li>Hot, warm, and cold sites trade cost for recovery speed.</li>
+                            <li>Backups: full, incremental, differential. RAID is not a backup.</li>
+                            <li>RAID 0/1/5/6/10, clusters, and FHRP (HSRP, VRRP, GLBP) remove single points of failure.
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="callout callout-warning">
+                <div class="callout-title">Next Steps</div>
+                <p>Module 8 turns to running the network day to day: documentation, change control, discovery, SNMP,
+                    logging, traffic analysis, and QoS.</p>
+            </div>
+
+            <footer class="chapter-footer">
+                <p class="attribution"><strong>Attribution and changes.</strong> Based on <a
+                        href="https://brendanpshea.github.io/intro_network_notes/">Introduction to Networking: An Open
+                        Textbook</a> by <a href="https://brendanpshea.github.io/intro_network_notes/">Brendan Shea,
+                        PhD</a>, Rochester Community and Technical College, licensed under <a
+                        href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. This unofficial interim
+                    chapter was generated from the author&rsquo;s PDF lecture slides (text expanded, reorganized,
+                    diagrams redrawn, styling modified) and is not endorsed by the author. It is for non-commercial
+                    classroom use only and should be replaced by the author&rsquo;s official chapter once published.</p>
+                <nav class="chapter-nav">
+                    <a href="../network_06_nw_services/index.html">&larr; Previous: Module 6: Network Services</a>
+                    <a href="../network_08_operations_monitor/index.html">Next: Module 8: Network Operations &amp;
+                        Monitoring &rarr;</a>
+                </nav>
+            </footer>
+        </main>
+    </div>
+</body>
+
+</html>

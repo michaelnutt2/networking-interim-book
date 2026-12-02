@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Module 11: Security Zones, IoT &amp;amp; Physical Security &mdash; Zone-based architectures, DMZ design, IoT networking considerations, and physical security controls. (Unofficial interim adaptation of Brendan Shea's CC BY-NC 4.0 open textbook.)">
+    <meta name="robots" content="noindex">
+    <title>Module 11: Security Zones, IoT &amp;amp; Physical Security — Introduction to Networking (Interim Adaptation)
+    </title>
+    <link rel="stylesheet" href="../../assets/chapters.css">
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({
+            startOnLoad: true, theme: 'base', securityLevel: 'loose',
+            flowchart: {useMaxWidth: true, htmlLabels: true, curve: 'basis'},
+            sequence: {useMaxWidth: true, mirrorActors: false},
+            themeVariables: {
+                background: '#ffffff', primaryColor: '#e8f1fb', primaryBorderColor: '#004a88',
+                primaryTextColor: '#1f2a37', lineColor: '#004a88', secondaryColor: '#fff7e0',
+                tertiaryColor: '#f0fdf4', edgeLabelBackground: '#ffffff', nodeBorder: '#004a88',
+                clusterBkg: '#f4f7fb', titleColor: '#1f2a37'
+            }
+        });
+    </script>
+</head>
+
+<body>
+    <div class="interim-banner">
+        <div class="banner-inner">
+            <strong class="banner-label">Unofficial interim adaptation</strong>
+            This chapter was <strong>not written by the original author</strong>. It was generated from the
+            author&rsquo;s PDF lecture slides and written to match the style of Modules 1&ndash;5, for classroom use
+            until the author publishes the official chapter.
+            Original work: <a href="https://brendanpshea.github.io/intro_network_notes/">Introduction to Networking: An
+                Open Textbook</a> by
+            <a href="https://brendanpshea.github.io/intro_network_notes/">Brendan Shea, PhD</a>, Rochester Community and
+            Technical College, licensed under
+            <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. <strong>Changes made:</strong>
+            slide content expanded into prose, reorganized, and illustrated with newly drawn diagrams; styling modified.
+            Any errors are not the original author&rsquo;s. Please use the <a
+                href="https://brendanpshea.github.io/intro_network_notes/">author&rsquo;s site</a> for the official
+            version.
+        </div>
+    </div>
+    <div class="page-wrapper">
+
+        <aside class="sidebar">
+            <a href="../../index.html" class="back-link">&larr; All Modules</a>
+            <nav>
+                <a href="#introduction" class="toc-h2">Introduction</a>
+                <a href="#review-module-10" class="toc-h3">Review from Module 10</a>
+                <a href="#learning-outcomes" class="toc-h3">Learning Outcomes</a>
+                <a href="#zones" class="toc-h2">Zone-Based Security</a>
+                <a href="#zones-big-idea" class="toc-h3">The Big Idea</a>
+                <a href="#security-zones" class="toc-h3">Network Security Zones</a>
+                <a href="#zone-policies" class="toc-h3">Zone Policies: What Is Allowed Between Zones?</a>
+                <a href="#screened-subnet" class="toc-h3">Configuring a Screened Subnet</a>
+                <a href="#perimeter" class="toc-h3">Perimeter Networks</a>
+                <a href="#dmz-designs" class="toc-h3">Screened Subnet Design Choices</a>
+                <a href="#iot" class="toc-h2">Internet of Things</a>
+                <a href="#iot-intro" class="toc-h3">What Is IoT?</a>
+                <a href="#iot-challenges" class="toc-h3">Why IoT Devices Are Hard to Secure</a>
+                <a href="#embedded" class="toc-h3">Industrial and Embedded Systems</a>
+                <a href="#iot-segmentation" class="toc-h3">IoT Network Design: Isolation Is the Key Control</a>
+                <a href="#default-credentials" class="toc-h3">IoT Security: The Default Credential Problem</a>
+                <a href="#physical" class="toc-h2">Physical Security</a>
+                <a href="#physical-why" class="toc-h3">Why Physical Security Belongs in a Networking Class</a>
+                <a href="#locks" class="toc-h3">Locks and Physical Access Controls</a>
+                <a href="#healthcare-access" class="toc-h3">Access Control in Healthcare Environments</a>
+                <a href="#cameras" class="toc-h3">Security Cameras and Surveillance</a>
+                <a href="#geofencing" class="toc-h3">Geofencing</a>
+                <a href="#dod-together" class="toc-h3">Defense in Depth: Zones, IoT, and Physical Together</a>
+                <a href="#zero-trust" class="toc-h3">Going Deeper: Zero Trust and Micro-segmentation</a>
+                <a href="#module-summary" class="toc-h2">Module Summary</a>
+            </nav>
+        </aside>
+
+        <main class="content">
+            <header class="chapter-header">
+                <span class="module-label">Module 11</span>
+                <h1>Security Zones, IoT &amp; Physical Security</h1>
+                <p class="subtitle">Zone-based architectures, screened subnets (DMZ), IoT and embedded device
+                    networking, and physical security controls.</p>
+            </header>
+
+            <h2 id="introduction">Introduction</h2>
+
+            <p>Module 10 controlled <em>who</em> gets access. This module controls <em>where</em> traffic is allowed to
+                travel, why some devices need special network treatment, and how the physical world can undermine every
+                logical control. The running example is a hospital, because it combines everything difficult about
+                network security: public access, sensitive data, life-critical equipment, and devices that cannot be
+                patched.</p>
+
+            <p>The module has three parts: <strong class="key-term">zone-based security</strong> (dividing the network
+                by trust level, including the <strong class="key-term">screened subnet</strong>), the <strong
+                    class="key-term">Internet of Things</strong> (and embedded and industrial systems), and <strong
+                    class="key-term">physical security</strong> (locks, cameras, and geofencing). Each is one layer of
+                defense in depth, and a well-secured organization uses all three at once.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    I["Internet<br />(untrusted)"] --> OF["Outer firewall"] --> DMZ["DMZ<br />(semi-trusted)"] -->
+                    IF["Inner firewall"] --> INT["Internal network<br />(trusted)"]
+                </pre>
+                <p class="diagram-caption">Figure 1: The screened-subnet pattern that this module builds on: public
+                    services sit in a buffer zone between two firewalls.</p>
+            </div>
+
+            <h3 id="review-module-10">Review from Module 10</h3>
+
+            <div class="review-section">
+                <p>Module 10 covered AAA, RBAC and least privilege, hardening, switch security, and ACLs. In short:
+                    authenticate who you are, authorize what you can do, and account for what you did; give users and
+                    services only the access they need; remove defaults and unused services; and enforce traffic policy
+                    with ACLs and firewalls. Module 11 uses those tools to decide the overall shape of the network and
+                    to deal with devices that cannot be hardened in the usual way.</p>
+            </div>
+
+            <h3 id="learning-outcomes">Learning Outcomes</h3>
+
+            <div class="learning-outcomes">
+                <p>After completing this module, you will be able to:</p>
+                <ul>
+                    <li>Describe network security zones and explain why separating traffic by trust level reduces risk.
+                    </li>
+                    <li>Define the screened subnet (DMZ) and identify which services belong in it and which do not.</li>
+                    <li>Explain the role of perimeter networks and compare single-firewall and dual-firewall designs.
+                    </li>
+                    <li>Write zone policies for traffic between zones using a default-deny approach.</li>
+                    <li>Identify common IoT device categories and explain why they present unique security challenges.
+                    </li>
+                    <li>Describe industrial and embedded systems and their constraints: long lifecycles, no patch
+                        support, and safety-critical operation.</li>
+                    <li>Segment IoT devices onto isolated networks to limit their attack surface.</li>
+                    <li>Describe physical security controls: locks, access cards, mantraps, cameras, and motion sensors.
+                    </li>
+                    <li>Explain geofencing and its limitations, and apply defense-in-depth thinking across zones,
+                        devices, and physical access.</li>
+                </ul>
+            </div>
+
+            <div class="section-divider" id="zones">
+                <h2>Zone-Based Security</h2>
+            </div>
+
+            <h3 id="zones-big-idea">The Big Idea</h3>
+
+            <p>Not all traffic deserves equal trust. <strong>Zone-based security</strong> divides a network into
+                distinct areas with defined trust levels, and enforces rules about which zones may talk to each other. A
+                hospital manages physical space the same way:</p>
+
+            <ul>
+                <li><strong>Public lobby:</strong> anyone can walk in. Untrusted, uncontrolled.</li>
+                <li><strong>Emergency department:</strong> patients and staff only; ID required.</li>
+                <li><strong>ICU:</strong> authorized clinical staff only, with a strict access log.</li>
+                <li><strong>Operating theater:</strong> only the surgical team, following sterile protocol.</li>
+            </ul>
+
+            <p>You do not give a visitor the same access as a surgeon, and network zones follow the same logic. On a
+                <em>flat</em> network where everything can reach everything, a compromised device anywhere can reach
+                every system everywhere. Zones contain breaches and limit the <strong>blast radius</strong>.</p>
+
+            <h3 id="security-zones">Network Security Zones</h3>
+
+            <p>Most enterprise networks use at least three logical zones based on trust level:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Zone</th>
+                        <th>Trust level</th>
+                        <th>Contents</th>
+                        <th>Reachable from the internet?</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Untrusted</strong> (Internet)</td>
+                        <td>None. Traffic is assumed hostile until proven otherwise.</td>
+                        <td>The public internet</td>
+                        <td>Yes (it is the internet)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Semi-trusted</strong> (DMZ)</td>
+                        <td>Limited</td>
+                        <td>Services that must be reachable from outside: web servers, email gateways, patient portals
+                        </td>
+                        <td>Only on specific published ports</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Trusted</strong> (Internal)</td>
+                        <td>High</td>
+                        <td>Workstations, EHR servers, file servers, domain controllers</td>
+                        <td>Never directly</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout callout-info">
+                <div class="callout-title">Medical IT: A Fourth Zone</div>
+                <p>Many healthcare networks add a dedicated <strong>clinical / biomedical zone</strong> for patient-care
+                    devices such as infusion pumps, monitors, and imaging equipment. These devices often cannot be
+                    patched, so isolating them limits exposure even when a workstation elsewhere is compromised. Other
+                    common zones are guest Wi-Fi, management, and a server or data-center zone.</p>
+            </div>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart TB
+                    NET["Internet"] --> FW{{"Firewall<br />(policy between zones)"}}
+                    FW --> DMZ["DMZ<br />web, mail gateway, VPN"]
+                    FW --> INT["Internal<br />workstations, EHR, file servers"]
+                    FW --> CLIN["Clinical / biomedical<br />pumps, monitors, imaging"]
+                    FW --> GUEST["Guest and patient Wi-Fi"]
+                </pre>
+                <p class="diagram-caption">Figure 2: A multi-zone design. Every arrow between zones passes through a
+                    firewall policy.</p>
+            </div>
+
+            <h3 id="zone-policies">Zone Policies: What Is Allowed Between Zones?</h3>
+
+            <p>Zones are useful only if policy is enforced at the boundaries. The default is <strong>deny</strong>; only
+                explicitly permitted traffic passes (the implicit-deny idea from Module 10).</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>From</th>
+                        <th>To</th>
+                        <th>Typical policy</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Internet</td>
+                        <td>DMZ</td>
+                        <td>Permit only what the published services need: HTTPS, inbound SMTP</td>
+                    </tr>
+                    <tr>
+                        <td>Internet</td>
+                        <td>Internal</td>
+                        <td><strong>Deny all</strong> (no exceptions)</td>
+                    </tr>
+                    <tr>
+                        <td>DMZ</td>
+                        <td>Internal</td>
+                        <td>Deny by default; permit only specific, narrow flows (for example, one database query port
+                            from one web server to one database server)</td>
+                    </tr>
+                    <tr>
+                        <td>Internal</td>
+                        <td>DMZ</td>
+                        <td>Permit management access and outbound connections to published services</td>
+                    </tr>
+                    <tr>
+                        <td>Internal</td>
+                        <td>Internet</td>
+                        <td>Permit outbound, filtered through a proxy (Module 10)</td>
+                    </tr>
+                    <tr>
+                        <td>Clinical zone</td>
+                        <td>Internal</td>
+                        <td>Permit only the required data flows, such as EHR ports</td>
+                    </tr>
+                    <tr>
+                        <td>Guest</td>
+                        <td>Internal</td>
+                        <td>Deny; internet only</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout callout-warning">
+                <div class="callout-title">Key Rule</div>
+                <p>Traffic from a <strong>lower-trust zone to a higher-trust zone</strong> must always be explicitly
+                    justified and tightly scoped. A DMZ web server should never connect freely to an internal file
+                    server. Zone policies are the ACLs of Module 10 applied at network scale, and they must be
+                    documented in change management (Module 8).</p>
+            </div>
+
+            <h3 id="screened-subnet">Configuring a Screened Subnet</h3>
+
+            <p>A <strong class="key-term">screened subnet</strong> (also called a <strong class="key-term">DMZ</strong>,
+                or demilitarized zone) is a network segment between two firewalls: one faces the internet, the other
+                faces the internal network. Module 5 introduced the idea; here is the full design.</p>
+
+            <ol>
+                <li><strong>Outer (perimeter) firewall:</strong> faces the internet and allows inbound traffic only to
+                    the services in the DMZ.</li>
+                <li><strong>DMZ:</strong> hosts services that must be reachable from outside, such as web, email
+                    gateway, and VPN.</li>
+                <li><strong>Inner firewall:</strong> protects the internal network. DMZ hosts cannot start connections
+                    to internal servers unless a rule explicitly permits it.</li>
+            </ol>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart TB
+                    NET["Internet"] --> OF["Outer firewall<br />allows 443 and 25 to the DMZ only"]
+                    OF --> DMZ["DMZ<br />web server, mail gateway, VPN concentrator"]
+                    DMZ --> IF["Inner firewall<br />DMZ may reach only specific internal ports"]
+                    IF --> LAN["Internal network<br />AD, EHR, file servers"]
+                </pre>
+                <p class="diagram-caption">Figure 3: Dual-firewall screened subnet. If the outer firewall or a DMZ
+                    server is compromised, the inner firewall still protects the internal network.</p>
+            </div>
+
+            <p>Why two firewalls? A <strong>single-firewall</strong> (&ldquo;three-legged&rdquo;) DMZ is cheaper but is
+                a single point of failure: one device and one ruleset separate all three zones. Using firewalls from
+                <em>different vendors</em> for the inner and outer layers further reduces the chance that one flaw
+                affects both.</p>
+
+            <h3 id="perimeter">Perimeter Networks</h3>
+
+            <p>A <strong>perimeter network</strong> is the broader concept of a defended boundary between zones. The DMZ
+                is its most common implementation. The guiding principle is to place only what <em>must</em> be
+                reachable from outside, and nothing else.</p>
+
+            <div class="columns">
+                <div class="callout callout-success">
+                    <div class="callout-title">Belongs on the perimeter</div>
+                    <ul>
+                        <li>Web and application servers that serve external users</li>
+                        <li>Email gateway or spam filter that screens inbound mail</li>
+                        <li>VPN concentrator that terminates remote-access tunnels</li>
+                        <li>Reverse proxy that forwards external requests to internal applications</li>
+                        <li>Public-facing portals, which must not share a segment with the back-end database</li>
+                    </ul>
+                </div>
+                <div class="callout callout-danger">
+                    <div class="callout-title">Does NOT belong on the perimeter</div>
+                    <ul>
+                        <li>Internal file servers and Active Directory domain controllers</li>
+                        <li>EHR and clinical databases</li>
+                        <li>Medical devices such as infusion pumps and monitors</li>
+                        <li>HR, payroll, and financial systems</li>
+                    </ul>
+                    <p>If a DMZ host is compromised, anything on the same segment is directly exposed.</p>
+                </div>
+            </div>
+
+            <h3 id="dmz-designs">Screened Subnet Design Choices</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Design</th>
+                        <th>How it works</th>
+                        <th>Trade-off</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Single firewall (three-legged)</strong></td>
+                        <td>One firewall with three interfaces: internet, DMZ, internal</td>
+                        <td>Simple and cheaper; one point of failure</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Dual firewall</strong></td>
+                        <td>Separate outer and inner firewalls</td>
+                        <td>Stronger isolation; more complex to manage</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Multiple DMZs</strong></td>
+                        <td>A separate DMZ per category of service</td>
+                        <td>Fine-grained control; higher management overhead</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Cloud-hosted DMZ</strong></td>
+                        <td>Cloud edge services such as a web application firewall and CDN</td>
+                        <td>Scales easily; depends on a vendor</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>A hospital might run separate screened subnets for the patient portal, the lab-results interface for
+                partner clinics, and the telehealth platform. Each carries different risk, and separating them limits
+                what an attacker gains by compromising any one of them.</p>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; Grey Sloan&rsquo;s Flat Network Disaster</div>
+                <p>After a merger, Grey Sloan Memorial Hospital never completed its planned network redesign. Every
+                    device, from the public check-in kiosks to the OR scheduling servers, sits on a single flat
+                    <code>192.168.1.0/24</code> network. On a Tuesday morning, ransomware spreads from a radiology
+                    workstation that runs an unpatched operating system required by legacy imaging software. Within four
+                    hours the EHR is unreachable (staff revert to paper charts), the OR scheduling server is encrypted
+                    (surgeries are cancelled), the check-in kiosks display a ransom note, and the PACS imaging archive
+                    is partly corrupted. The workstation had not been patched in 18 months because the imaging vendor
+                    did not support the current OS.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>Which zone design failure most directly enabled the ransomware to spread this far?</li>
+                    <li>Which systems should have been in a separate zone, even before the legacy workstation was
+                        patched?</li>
+                    <li>What is the minimum segmentation design that would have contained the outbreak?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; Grey Sloan&rsquo;s Flat Network Disaster</div>
+                <ol>
+                    <li><strong>Root cause:</strong> a completely flat network with no zone boundaries. Once the
+                        radiology workstation was compromised, no firewall or VLAN boundary slowed lateral movement.
+                    </li>
+                    <li><strong>Zones that should have existed:</strong> a clinical/biomedical zone (imaging
+                        workstations, PACS, OR scheduling), a patient-facing zone (kiosks and guest Wi-Fi), and an
+                        administrative zone (EHR, HR, finance).</li>
+                    <li><strong>Minimum containment:</strong> put imaging in its own VLAN with a firewall rule
+                        permitting only the specific PACS/DICOM ports to the EHR, and deny all other lateral traffic.
+                        The legacy workstation&rsquo;s blast radius becomes the imaging VLAN alone.</li>
+                    <li><strong>Principle:</strong> a device that cannot be patched is not automatically a catastrophe,
+                        <em>if it is isolated</em>. Segmentation is the compensating control when patching is not
+                        possible.</li>
+                </ol>
+            </div>
+
+            <div class="section-divider" id="iot">
+                <h2>Internet of Things</h2>
+            </div>
+
+            <h3 id="iot-intro">What Is IoT?</h3>
+
+            <p>The <strong class="key-term">Internet of Things (IoT)</strong> is the set of physical devices, beyond
+                traditional computers and phones, that connect to a network to send or receive data.</p>
+
+            <div class="columns">
+                <div class="callout callout-info">
+                    <div class="callout-title">Everyday IoT</div>
+                    <ul>
+                        <li>Smart thermostats, doorbells, and TVs</li>
+                        <li>Voice assistants and smart speakers</li>
+                        <li>Fitness trackers and smartwatches</li>
+                        <li>Building systems: HVAC, lighting, badge readers</li>
+                        <li>IP security cameras</li>
+                        <li>Industrial sensors and control systems</li>
+                    </ul>
+                </div>
+                <div class="callout callout-warning">
+                    <div class="callout-title">Healthcare IoT</div>
+                    <ul>
+                        <li>IV infusion pumps (smart drug delivery)</li>
+                        <li>Bedside monitors (heart rate, SpO2, blood pressure)</li>
+                        <li>Networked ventilators</li>
+                        <li>MRI, CT, and X-ray machines</li>
+                        <li>Nurse call systems</li>
+                        <li>Automated medication dispensers</li>
+                    </ul>
+                </div>
+            </div>
+
+            <p>A compromised smart thermostat is an annoyance, although it can reveal when a home is empty. A
+                compromised infusion pump could affect patient safety. Network connectivity plus legacy software plus a
+                life-critical function makes medical IoT one of the hardest security domains in IT. Note the link back
+                to Module 9: many botnets, such as Mirai, were built from insecure cameras and routers.</p>
+
+            <h3 id="iot-challenges">Why IoT Devices Are Hard to Secure</h3>
+
+            <p>IoT devices break many of the assumptions that traditional IT security relies on:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Traditional IT assumption</th>
+                        <th>IoT reality</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Software is patchable</td>
+                        <td>Many devices have no patch mechanism</td>
+                    </tr>
+                    <tr>
+                        <td>Devices run a general-purpose operating system</td>
+                        <td>Custom firmware, often years out of date</td>
+                    </tr>
+                    <tr>
+                        <td>An administrator can log in and configure it</td>
+                        <td>No keyboard, no screen, no SSH access</td>
+                    </tr>
+                    <tr>
+                        <td>Default credentials are changed</td>
+                        <td>Frequently shipped with <code>admin/admin</code> or <code>1234</code></td>
+                    </tr>
+                    <tr>
+                        <td>Device lifecycle is 3&ndash;5 years</td>
+                        <td>Medical devices are often used for 10&ndash;20 years</td>
+                    </tr>
+                    <tr>
+                        <td>The vendor provides security support</td>
+                        <td>The vendor may be acquired, dissolved, or silent</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout callout-warning">
+                <div class="callout-title">The Infusion Pump Problem</div>
+                <p>A common IV pump may run firmware from 2011 on an embedded Linux kernel that has never been updated.
+                    The vendor&rsquo;s software approval process takes 18 months, so by the time a patch exists, a new
+                    critical vulnerability has been found. The hospital cannot simply switch the pump off, because
+                    patients need it.</p>
+            </div>
+
+            <h3 id="embedded">Industrial and Embedded Systems</h3>
+
+            <p>An <strong>embedded system</strong> is a computing device built into a larger piece of equipment for a
+                specific function rather than general-purpose computing. Embedded and industrial systems share the same
+                fundamental problem: long lifespans, no patch cycle, and a high consequence of failure.</p>
+
+            <div class="columns">
+                <div class="callout callout-info">
+                    <div class="callout-title">Medical embedded systems</div>
+                    <ul>
+                        <li><strong>PACS workstations:</strong> radiology image archives, often tied by the vendor to a
+                            specific operating system</li>
+                        <li><strong>Lab analyzers:</strong> blood gas, chemistry, hematology, sending results to the EHR
+                        </li>
+                        <li><strong>Physiologic monitors:</strong> bedside units collecting waveform data in real time
+                        </li>
+                        <li><strong>Infusion pumps:</strong> drug-library databases that must receive updates</li>
+                    </ul>
+                </div>
+                <div class="callout callout-info">
+                    <div class="callout-title">Industrial embedded systems</div>
+                    <ul>
+                        <li><strong>SCADA / ICS:</strong> supervisory control of power grids, water treatment, pipelines
+                        </li>
+                        <li><strong>PLCs:</strong> programmable logic controllers in manufacturing</li>
+                        <li><strong>Building automation:</strong> HVAC, elevators, fire suppression</li>
+                        <li><strong>Smart meters:</strong> utility monitoring with network backhaul</li>
+                    </ul>
+                </div>
+            </div>
+
+            <p>In these environments, availability and safety usually outrank confidentiality. A scan that is harmless
+                to a laptop (Module 8) can crash a controller, so active discovery must be planned carefully, and
+                passive monitoring is preferred.</p>
+
+            <h3 id="iot-segmentation">IoT Network Design: Isolation Is the Key Control</h3>
+
+            <p>Because IoT and embedded devices often cannot be patched, <strong>network isolation is the primary
+                    compensating control</strong>:</p>
+
+            <ol>
+                <li><strong>Dedicated VLAN(s):</strong> put IoT devices on their own VLANs, separate from user
+                    workstations and from each other by function.</li>
+                <li><strong>Firewall at the boundary:</strong> permit only the ports the device legitimately needs, and
+                    deny everything else, including traffic between IoT devices that have no reason to talk.</li>
+                <li><strong>No direct internet access:</strong> route updates and vendor support through an internal
+                    management server or proxy.</li>
+                <li><strong>Inventory everything:</strong> you cannot protect what you do not know exists. Maintain a
+                    complete asset list (Module 8).</li>
+            </ol>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart TB
+                    CORP["Corporate VLAN<br />workstations"] --> FW{{"Firewall enforces<br />inter-VLAN policy"}}
+                    CLIN["Clinical device VLAN<br />pumps, monitors"] --> FW
+                    GUEST["Guest / patient Wi-Fi VLAN"] --> FW
+                    CAM["Surveillance VLAN<br />cameras"] --> FW
+                    FW --> MGMT["Management server<br />updates, logging"]
+                </pre>
+                <p class="diagram-caption">Figure 4: IoT segmentation. Each device class has its own VLAN, and the
+                    firewall decides which flows between them are allowed.</p>
+            </div>
+
+            <h3 id="default-credentials">IoT Security: The Default Credential Problem</h3>
+
+            <p>One of the most common and most preventable IoT failures is leaving factory-default credentials in place.
+                Many devices ship with credentials like <code>admin/admin</code> or model-specific defaults that vendors
+                publish in their documentation and search engines index. Attackers scan for these devices continuously.
+            </p>
+
+            <div class="callout callout-danger">
+                <div class="callout-title">Shodan and the Open Hospital</div>
+                <strong>Shodan</strong> is a search engine for internet-connected devices. Security researchers have
+                found networked medical devices, including DICOM imaging servers and patient monitors, directly
+                reachable from the public internet with default credentials. These were not targeted attacks; they were
+                opportunistic discoveries that anyone with a free account could make.
+            </div>
+
+            <p>The IoT security checklist: change all default credentials on deployment; disable remote management if it
+                is not needed; disable unused protocols (Telnet, FTP, UPnP); register devices for firmware update
+                notifications; and document each device&rsquo;s required ports in a firewall rule.</p>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; County General&rsquo;s Medical Device Mayhem</div>
+                <p>County General deployed 40 networked IV infusion pumps on its medical/surgical floor. Biomedical
+                    engineering, short-staffed after budget cuts, plugged the pumps into existing staff workstation
+                    jacks because the dedicated clinical VLAN rollout had been delayed. It was a &ldquo;temporary
+                    solution.&rdquo; Six months later, a nurse named Carol clicks a phishing link. Malware installs a
+                    network scanner and probes adjacent hosts. The pump management interface, reachable on the same
+                    VLAN, answers on port 80 with the vendor default password. The IDS fires three days later on unusual
+                    pump configuration changes from Carol&rsquo;s workstation. The pumps keep no audit log of
+                    configuration changes, firmware updates require a visit to each pump, and the VLAN fix was never
+                    scheduled.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>Which two network design failures most directly enabled this incident?</li>
+                    <li>What is the immediate containment action without turning off the pumps?</li>
+                    <li>What organizational process failure allowed the &ldquo;temporary&rdquo; solution to persist for
+                        six months?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; County General&rsquo;s Medical Device Mayhem</div>
+                <ol>
+                    <li><strong>Two root failures:</strong> (a) no VLAN isolation, since clinical devices shared a
+                        segment with user workstations; (b) default credentials not changed on the pump management
+                        interface.</li>
+                    <li><strong>Immediate containment:</strong> add an emergency ACL or VLAN change blocking workstation
+                        traffic to the pump management ports (80/443) <em>without</em> removing the pumps from the
+                        network, and isolate Carol&rsquo;s workstation. Do not change pump configurations without
+                        biomedical engineering review, because patient safety comes first.</li>
+                    <li><strong>Process failure:</strong> &ldquo;temporary&rdquo; fixes without a remediation deadline
+                        become permanent. The delayed rollout needed a tracked ticket with a forced completion date and
+                        executive visibility. Security debt in clinical environments needs formal risk acceptance, not
+                        informal deferral.</li>
+                    <li><strong>Principle:</strong> in healthcare IT, &ldquo;we&rsquo;ll fix it later&rdquo; is a
+                        patient-safety statement.</li>
+                </ol>
+            </div>
+
+            <div class="section-divider" id="physical">
+                <h2>Physical Security</h2>
+            </div>
+
+            <h3 id="physical-why">Why Physical Security Belongs in a Networking Class</h3>
+
+            <p>Network security is not purely digital. Physical access to hardware bypasses almost every logical
+                control. An attacker with physical access to a server can boot from a USB drive and bypass disk
+                encryption (if the TPM is not configured correctly), plug in a rogue network device that sidesteps every
+                firewall rule, shoulder-surf credentials, clone access badges, or install a hardware keylogger.</p>
+
+            <div class="callout callout-info">
+                <div class="callout-title">Physical Access = Game Over</div>
+                <p>Physical security is the <strong>first layer</strong> of defense in depth. All your network controls
+                    are a fallback for when physical security fails. Hospitals add difficulty: they are semi-public
+                    spaces that operate 24/7, with sensitive equipment spread over hundreds of rooms and dozens of
+                    wiring closets, and a constantly changing population of staff, patients, and contractors.</p>
+            </div>
+
+            <h3 id="locks">Locks and Physical Access Controls</h3>
+
+            <p>Access to server rooms, wiring closets, and data centers must be controlled <em>and logged</em>.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Control</th>
+                        <th>Strengths</th>
+                        <th>Weaknesses</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Keyed lock</strong></td>
+                        <td>Simple and inexpensive</td>
+                        <td>No audit trail; a lost key is a permanent risk</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Badge or card reader</strong></td>
+                        <td>Logs card ID and time; cards can be revoked instantly</td>
+                        <td>Cards can be lost, shared, or cloned</td>
+                    </tr>
+                    <tr>
+                        <td><strong>PIN keypad</strong></td>
+                        <td>Simple; no card to lose</td>
+                        <td>PINs can be shoulder-surfed and are rarely changed</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Biometric reader</strong> (fingerprint, iris)</td>
+                        <td>Very strong; cannot be lent</td>
+                        <td>Needs enrollment; privacy and cost concerns</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Mantrap</strong> (airlock)</td>
+                        <td>Two doors in series; only one can open at a time, so tailgating is prevented</td>
+                        <td>Cost and space; throughput</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p><strong class="key-term">Tailgating</strong> (piggybacking), following an authorized person through a
+                secured door, is one of the most common physical failures. Mitigations include mantraps (one person per
+                badge swipe), security awareness training so that employees challenge unfamiliar faces, and camera
+                coverage of all entry points.</p>
+
+            <h3 id="healthcare-access">Access Control in Healthcare Environments</h3>
+
+            <p>Hospitals must balance open patient access with tight control over clinical and IT spaces. Control levels
+                increase with sensitivity, just like network zones:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Area</th>
+                        <th>Control level</th>
+                        <th>Typical mechanism</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Public lobby, waiting rooms</td>
+                        <td>Open</td>
+                        <td>CCTV only</td>
+                    </tr>
+                    <tr>
+                        <td>Patient care floors</td>
+                        <td>Controlled</td>
+                        <td>Badge reader on stairwells and elevators</td>
+                    </tr>
+                    <tr>
+                        <td>Nursing station</td>
+                        <td>Restricted</td>
+                        <td>Badge reader, workstation auto-lock</td>
+                    </tr>
+                    <tr>
+                        <td>Pharmacy</td>
+                        <td>High restriction</td>
+                        <td>Badge plus PIN, mantrap, 24-hour camera</td>
+                    </tr>
+                    <tr>
+                        <td>Server room / data closet</td>
+                        <td>Highest restriction</td>
+                        <td>Badge plus biometric, mantrap, no shared keys</td>
+                    </tr>
+                    <tr>
+                        <td>Network wiring closets</td>
+                        <td>Often overlooked</td>
+                        <td>Should have a keyed lock <em>and</em> a tamper alarm</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout callout-warning">
+                <div class="callout-title">The Forgotten Wiring Closet</div>
+                <p>Wiring closets are scattered across hospital floors and may have only a basic keyed lock. A rogue
+                    device plugged into an unlocked closet&rsquo;s patch panel can bypass every logical network control.
+                    A physical lock plus tamper detection is essential.</p>
+            </div>
+
+            <h3 id="cameras">Security Cameras and Surveillance</h3>
+
+            <p>Cameras and access logs create an audit trail for physical events. Modern cameras are IP devices,
+                computers on your network, and they must be treated as IoT devices.</p>
+
+            <ul>
+                <li><strong>Placement:</strong> cover all entry and exit points, server rooms, and wiring closets. Blind
+                    spots are targets.</li>
+                <li><strong>Retention:</strong> store footage on a separate, restricted segment for a period suitable
+                    for incident response (typically 30&ndash;90 days).</li>
+                <li><strong>Hardening:</strong> change default credentials and put cameras on a dedicated
+                    <strong>surveillance VLAN</strong> with no route to clinical or administrative networks.</li>
+                <li><strong>Tamper detection:</strong> alert when the view is blocked or the camera is moved.</li>
+            </ul>
+
+            <p>Compromised cameras have been used to spy on facilities and plan intrusions, to pivot into internal
+                networks, and to join DDoS botnets (the Mirai botnet used hundreds of thousands of them).</p>
+
+            <p>Other physical sensors complement cameras: <strong>motion detectors</strong> that trigger alerts or
+                recording, <strong>door-open alarms</strong> that fire when a door is propped, <strong>tamper
+                    switches</strong> on equipment cabinets, and environmental monitors for heat, water, and power.</p>
+
+            <h3 id="geofencing">Geofencing</h3>
+
+            <p><strong class="key-term">Geofencing</strong> uses location data to define a virtual boundary and trigger
+                policy actions when a device crosses it. Location comes from GPS, Wi-Fi access point association,
+                cellular networks, or IP geolocation. A Mobile Device Management (MDM) system applies the policy
+                automatically.</p>
+
+            <div class="diagram-container">
+                <pre class="mermaid">
+                    flowchart LR
+                    IN["Device on campus<br />inside the geofence"] -->|"leaves the building"| OUT["Device off
+                    campus<br />outside the geofence"]
+                    IN --> P1["Policy: patient data accessible"]
+                    OUT --> P2["Policy: device locked, patient data hidden"]
+                </pre>
+                <p class="diagram-caption">Figure 5: A geofence changes device policy automatically based on location.
+                </p>
+            </div>
+
+            <p>Healthcare examples: a hospital tablet locks automatically when it leaves the building, a nurse&rsquo;s
+                device allows patient-record access only on campus, and VPN logins from unusual countries are blocked.
+            </p>
+
+            <div class="columns">
+                <div class="callout callout-success">
+                    <div class="callout-title">What geofencing can do</div>
+                    <ul>
+                        <li>Enforce location-based policy automatically</li>
+                        <li>Wipe or lock lost devices that leave an approved area</li>
+                        <li>Alert when corporate assets appear in unexpected places</li>
+                        <li>Restrict sensitive app functions (camera, export) outside designated areas</li>
+                    </ul>
+                </div>
+                <div class="callout callout-warning">
+                    <div class="callout-title">Limitations</div>
+                    <ul>
+                        <li><strong>GPS spoofing</strong> is possible for a determined attacker</li>
+                        <li><strong>IP geolocation is coarse:</strong> VPNs and proxies relocate an apparent address
+                        </li>
+                        <li><strong>Requires MDM enrollment:</strong> unmanaged or BYOD devices are invisible</li>
+                        <li><strong>Indoor accuracy:</strong> GPS is unreliable inside large buildings</li>
+                    </ul>
+                </div>
+            </div>
+
+            <p>Geofencing is a useful layer, not a complete control.</p>
+
+            <div class="callout case-study">
+                <div class="callout-title">Case Study &mdash; Dr. House and the Open Server Room</div>
+                <p>Princeton-Plainsboro Teaching Hospital&rsquo;s IT department is stretched thin. The third-floor
+                    server room holds the domain controllers, EHR database servers, and the VoIP call manager. An intern
+                    named Thirteen notices on her first walkthrough: the server room door is propped open with a binder
+                    (housekeeping wants easy access to the mop closet next door); the hallway camera is angled toward
+                    the nurses&rsquo; station and barely covers the server room entrance; the badge log shows Dr.
+                    Gregory House badged in three times last Tuesday at 2:00 a.m., although he has no IT role and says
+                    he knows nothing about it; and an unfamiliar network device with no asset tag is plugged into an
+                    open patch panel port behind a cabinet.</p>
+                <p>Review questions:</p>
+                <ol>
+                    <li>Which physical security control most directly enabled the rogue device installation?</li>
+                    <li>What should the immediate response be on finding the unknown device?</li>
+                    <li>What three process changes would prevent a recurrence?</li>
+                </ol>
+            </div>
+            <div class="callout case-solution">
+                <div class="callout-title">Solution &mdash; Dr. House and the Open Server Room</div>
+                <ol>
+                    <li><strong>The propped-open door.</strong> A door held open defeats the badge reader entirely, and
+                        the misaligned camera meant the unauthorized entry was not observed.</li>
+                    <li><strong>Do not simply unplug it.</strong> Photograph it, capture its MAC address from the switch
+                        port logs, shut down the switch port, and then physically remove it. Treat it as a potential
+                        network tap, preserve evidence, and escalate to incident response.</li>
+                    <li><strong>Process changes:</strong> add a door-prop alarm (door open longer than 30 seconds
+                        triggers an alert); realign the camera to cover the door frame; and enforce an escort policy for
+                        non-IT personnel, with housekeeping given a separate mop-closet key.</li>
+                    <li><strong>Principle:</strong> badge logs show who used the door, not who entered. Physical
+                        controls, camera coverage, and tailgating prevention must work together.</li>
+                </ol>
+            </div>
+
+            <h3 id="dod-together">Defense in Depth: Zones, IoT, and Physical Together</h3>
+
+            <p>Each domain in this module is one layer of defense, and no single layer is sufficient. Each also has a
+                typical way of failing:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Layer</th>
+                        <th>What it protects</th>
+                        <th>Fails against</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Network zones / firewall</td>
+                        <td>Lateral movement between segments</td>
+                        <td>Physical access; misconfiguration</td>
+                    </tr>
+                    <tr>
+                        <td>IoT segmentation</td>
+                        <td>Contains compromised devices</td>
+                        <td>Devices on the wrong VLAN; default credentials</td>
+                    </tr>
+                    <tr>
+                        <td>Physical locks / badges</td>
+                        <td>Unauthorized hardware access</td>
+                        <td>Tailgating, propped doors, lost cards</td>
+                    </tr>
+                    <tr>
+                        <td>Cameras / audit logs</td>
+                        <td>Detect breaches after the fact</td>
+                        <td>Blind spots; footage tampering</td>
+                    </tr>
+                    <tr>
+                        <td>Geofencing</td>
+                        <td>Location-based policy enforcement</td>
+                        <td>GPS spoofing; unmanaged devices</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>A well-secured hospital uses all of them at once: zones isolate clinical systems, IoT devices sit on
+                dedicated VLANs, server rooms require badge access and an escort, and MDM geofencing locks tablets that
+                leave the building. No single failure compromises everything.</p>
+
+            <h3 id="zero-trust">Going Deeper: Zero Trust and Micro-segmentation</h3>
+
+            <p>The zone model assumes that inside a zone, devices can be trusted more than outside it. <strong
+                    class="key-term">Zero Trust Architecture (ZTA)</strong>, described in NIST SP 800-207, argues that
+                zones alone are insufficient: every request, even from an &ldquo;internal&rdquo; host, must be
+                authenticated and authorized as if it came from the internet. <strong
+                    class="key-term">Micro-segmentation</strong>, often implemented through software-defined networking,
+                applies firewall policy at the individual workload level so that every server-to-server flow is
+                explicitly permitted.</p>
+
+            <p>Applied to IoT, zero trust means every device is enrolled and identified before getting any network
+                access; devices receive only the minimum permissions their function requires; and behavior is
+                continuously monitored, so that anomalies (an infusion pump scanning the network, for example) trigger
+                automatic isolation. For hospital device networks, this is the long-term direction.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Reference</th>
+                        <th>What it provides</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>NIST SP 800-207</strong></td>
+                        <td>Zero Trust Architecture</td>
+                    </tr>
+                    <tr>
+                        <td><strong>NIST SP 800-41</strong></td>
+                        <td>Guidelines on firewalls and firewall policy</td>
+                    </tr>
+                    <tr>
+                        <td><strong>CIS Controls</strong></td>
+                        <td>A prioritized control framework widely used in hospital security programs</td>
+                    </tr>
+                    <tr>
+                        <td><strong>HIPAA Security Rule</strong></td>
+                        <td>Requires covered entities to assess risks to all electronic protected health information,
+                            including data sent by networked medical devices</td>
+                    </tr>
+                    <tr>
+                        <td><strong>FDA cybersecurity guidance</strong></td>
+                        <td>Requires device manufacturers to address cybersecurity across the device lifecycle,
+                            including patch planning</td>
+                    </tr>
+                    <tr>
+                        <td><strong>MITRE ATT&amp;CK for ICS</strong></td>
+                        <td>Attack techniques against industrial and embedded systems; useful for threat modeling
+                            clinical networks</td>
+                    </tr>
+                    <tr>
+                        <td><strong>H-ISAC</strong></td>
+                        <td>The Health Information Sharing and Analysis Center, which shares threat intelligence among
+                            healthcare organizations</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout callout-info">
+                <div class="callout-title">Career Note</div>
+                <p>Students heading into healthcare or industrial IT will usually work in a hybrid model: traditional
+                    perimeter zones for legacy systems and a Zero Trust initiative for new deployments. During
+                    multi-year migrations, both skill sets are needed at once.</p>
+            </div>
+
+            <div class="section-divider">
+                <h2>Module Summary</h2>
+            </div>
+
+            <div class="module-summary" id="module-summary">
+                <h2>Module 11 Summary</h2>
+                <div class="columns">
+                    <div>
+                        <h3 style="margin-top:0;">Zones</h3>
+                        <ul>
+                            <li>Zones divide the network by trust (internet, DMZ, internal, plus clinical and guest
+                                zones) so a breach cannot spread freely.</li>
+                            <li>Default-deny between zones; traffic from lower to higher trust must be explicitly
+                                justified and narrow.</li>
+                            <li>A screened subnet (DMZ) sits between two firewalls and holds only services that must be
+                                reachable from outside.</li>
+                            <li>Databases, EHR, domain controllers, and clinical devices never belong in the DMZ.</li>
+                        </ul>
+                        <h3>IoT and Embedded</h3>
+                        <ul>
+                            <li>IoT and embedded devices often cannot be patched, have 10&ndash;20 year lifecycles, and
+                                ship with default credentials.</li>
+                            <li>Compensate with dedicated VLANs, firewall rules limited to required ports, no direct
+                                internet access, and a full inventory.</li>
+                            <li>Change default credentials first; &ldquo;temporary&rdquo; fixes need deadlines and
+                                formal risk acceptance.</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 style="margin-top:0;">Physical</h3>
+                        <ul>
+                            <li>Physical access bypasses most logical controls, so it is the first layer of defense.
+                            </li>
+                            <li>Control and log access with badges, biometrics, and mantraps; do not forget wiring
+                                closets.</li>
+                            <li>Cameras are IoT devices: harden them and isolate them on their own VLAN.</li>
+                            <li>Geofencing enforces location-based policy but can be spoofed and needs MDM.</li>
+                        </ul>
+                        <h3>Defense in Depth</h3>
+                        <ul>
+                            <li>Zones, device segmentation, and physical controls are interlocking layers.</li>
+                            <li>A single failed layer is survivable if the others hold.</li>
+                            <li>Zero Trust and micro-segmentation extend the model by verifying every request.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="callout callout-success">
+                <div class="callout-title">Course Wrap-Up</div>
+                <p>Modules 6&ndash;11 covered the services networks run (addresses, names, applications), how they are
+                    operated and monitored, and how they are defended. Return to the <a href="../../index.html">module
+                        list</a> to navigate to any chapter.</p>
+            </div>
+
+            <footer class="chapter-footer">
+                <p class="attribution"><strong>Attribution and changes.</strong> Based on <a
+                        href="https://brendanpshea.github.io/intro_network_notes/">Introduction to Networking: An Open
+                        Textbook</a> by <a href="https://brendanpshea.github.io/intro_network_notes/">Brendan Shea,
+                        PhD</a>, Rochester Community and Technical College, licensed under <a
+                        href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. This unofficial interim
+                    chapter was generated from the author&rsquo;s PDF lecture slides (text expanded, reorganized,
+                    diagrams redrawn, styling modified) and is not endorsed by the author. It is for non-commercial
+                    classroom use only and should be replaced by the author&rsquo;s official chapter once published.</p>
+                <nav class="chapter-nav">
+                    <a href="../network_10_auth_access_hardening/index.html">&larr; Previous: Module 10: Authentication,
+                        Access &amp; Hardening</a>
+                    <a href="../../index.html">Next: All Modules &rarr;</a>
+                </nav>
+            </footer>
+        </main>
+    </div>
+</body>
+
+</html>
